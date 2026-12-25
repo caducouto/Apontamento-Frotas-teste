@@ -353,6 +353,8 @@ td .plate{font-size:13px;padding:1px 7px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 #faixa-teste{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9990;background:#9a6200;color:#fff;font:600 12px var(--fb);padding:6px 12px;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}
+.pt-sec{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:18px 2px 10px}
+.pt-sec-t{font-size:15px;font-weight:600}
 @media(max-width:768px){
   .stats{grid-template-columns:1fr 1fr}.charts-grid{grid-template-columns:1fr}
   .sidebar{width:48px}.sb-btn span:last-child{display:none}
@@ -626,7 +628,7 @@ td .plate{font-size:13px;padding:1px 7px}
       <div class="sb-sep">Registros</div>
       <button class="sb-btn active" onclick="showTab('apontamentos')" id="tbtn-apontamentos"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 12h6M9 16h4"/></svg></span><span>Apontamentos</span></button>
       <button class="sb-btn" onclick="showTab('borracharia')" id="tbtn-borracharia"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span><span>Borracharia</span></button>
-      <button class="sb-btn" onclick="showTab('patio')" id="tbtn-patio"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></span><span>Pátio</span></button>
+      <button class="sb-btn" onclick="showTab('patio')" id="tbtn-patio"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></span><span>Oficina</span></button>
       <div class="sb-sep">Cadastros</div>
       <button class="sb-btn" onclick="showTab('colaboradores')" id="tbtn-colaboradores"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"/></svg></span><span>Colaboradores</span></button>
       <button class="sb-btn" onclick="showTab('placas')" id="tbtn-placas"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 11h4M7 14h2"/></svg></span><span>Placas</span></button>
@@ -699,13 +701,13 @@ td .plate{font-size:13px;padding:1px 7px}
 
       <!-- PÁTIO -->
       <div id="atab-patio" class="atab hidden">
-        <div class="page-title">Pátio ao vivo <span class="rt-dot" title="Tempo real"></span></div>
-        <div class="page-sub">Veículos no pátio agora. Atualiza sozinho quando o líder ou um mecânico muda algo.</div>
+        <div class="page-title">Oficina ao vivo <span class="rt-dot" title="Tempo real"></span></div>
+        <div class="page-sub">O que está dentro da oficina agora e a fila do pátio esperando para entrar. Atualiza sozinho quando o líder ou um mecânico muda algo.</div>
         <div id="patio-stats" class="stats"></div>
         <div id="patio-cols" class="pt-cols"></div>
         <div class="tbl-wrap" id="patio-dif"></div>
         <div class="tbl-wrap">
-          <div class="tbl-head"><div><h3>Histórico do pátio</h3><p>Veículos que já saíram</p></div>
+          <div class="tbl-head"><div><h3>Histórico</h3><p>Veículos que já saíram</p></div>
             <div style="display:flex;gap:8px;align-items:center"><input type="text" id="ph-placa" placeholder="Filtrar por placa" style="width:160px" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')patioHist()" /><button class="btn btn-p btn-s" onclick="patioHist()">Ver histórico</button></div>
           </div>
           <div style="overflow-x:auto"><table><thead><tr><th>Placa</th><th>O que fazer</th><th>Entrada</th><th>Saída</th><th>Tempo</th><th>Mecânico</th></tr></thead>
@@ -891,7 +893,7 @@ td .plate{font-size:13px;padding:1px 7px}
 // ══════════════════════════════════════
 //  VERSÃO DO APP
 // ══════════════════════════════════════
-const APP_VERSION = '1.3.2'; // ← atualize este número a cada deploy
+const APP_VERSION = '1.4.0'; // ← atualize este número a cada deploy
 
 // ══════════════════════════════════════
 //  CONFIGURAÇÃO — único Supabase
@@ -1952,8 +1954,14 @@ document.addEventListener('click',e=>{document.querySelectorAll('.ac-drop').forE
 //  PÁTIO AO VIVO
 // ══════════════════════════════════════
 let _patio=[], _rtPatio=null, _patioTimer=null, _patioDeb=null, _lidPrio='Normal', _origemConf=false, _apoPatio=null;
-const PT_ST={'Aguardando':['#eef0f3','#3d4857'],'Em manutenção':['#fbf1de','#7a4d00'],'Pronto':['#e7f2ec','#25643f']};
+// Etapas: Aguardando = na fila do pátio; Na oficina = dentro da oficina; Pronto = pronto para sair
+const PT_ST={'Aguardando':['#eef0f3','#3d4857'],'Na oficina':['#fbf1de','#7a4d00'],'Pronto':['#e7f2ec','#25643f']};
+const PT_LBL={'Aguardando':'No pátio','Na oficina':'Na oficina','Pronto':'Pronto'};
 const PT_PR={'Urgente':['#fbeae8','#9c1f18'],'Normal':['#e8eef4','#1d4568']};
+function stDe(p){return p.status==='Em manutenção'?'Na oficina':(PT_ST[p.status]?p.status:'Aguardando');}
+function naOficina(p){return stDe(p)!=='Aguardando';}
+function noPatio(p){return stDe(p)==='Aguardando';}
+function inicioOficina(p){return p.oficina_em||p.entrada;}
 
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function ptChip(txt,pair){return `<span class="chip" style="background:${pair[0]};color:${pair[1]}">${esc(txt)}</span>`;}
@@ -1974,15 +1982,16 @@ function mecOptions(sel){
   const nomes=(CACHE.colaboradores||[]).filter(c=>c.funcao!=='Líder de Pátio'&&c.funcao!=='Borracheiro').map(c=>c.nome);
   return '<option value="">Qualquer mecânico</option>'+nomes.map(n=>`<option value="${esc(n)}" ${n===sel?'selected':''}>${esc(n)}</option>`).join('');
 }
+function secTitulo(t,n,nota){return `<div class="pt-sec"><div class="pt-sec-t">${t}</div><div class="pt-sub">${n} ${n===1?'veículo':'veículos'}${nota?', '+nota:''}</div></div>`;}
 
 async function carregarPatio(){
   const{data,error}=await sb.from('patio').select('*').eq('unidade',unitId).is('saida',null).order('entrada',{ascending:true});
-  if(error){console.error('Erro ao carregar pátio:',error);return false;}
+  if(error){console.error('Erro ao carregar a oficina:',error);return false;}
   _patio=(data||[]).sort((a,b)=>((a.prioridade==='Urgente'?0:1)-(b.prioridade==='Urgente'?0:1))||(new Date(a.entrada)-new Date(b.entrada)));
   return true;
 }
 
-// apontamentos já feitos nas placas do pátio (desde a entrada)
+// apontamentos já feitos nas placas da lista (desde a entrada)
 async function aposDoPatio(){
   const map={};if(!_patio.length)return map;
   const placas=_patio.map(p=>p.placa);
@@ -1997,11 +2006,12 @@ async function aposDoPatio(){
 
 // ── cartão de um veículo ──
 function ptItem(p,modo,apos){
-  const meta=['No pátio há '+tempoPatio(p.entrada)+' (desde '+hhmm(p.entrada)+')'];
+  const st=stDe(p);
+  const meta=[st==='Aguardando'?'No pátio há '+tempoPatio(p.entrada)+' (desde '+hhmm(p.entrada)+')':'Na oficina há '+tempoPatio(inicioOficina(p))+' (entrou às '+hhmm(inicioOficina(p))+')'];
   if(p.assumido_por)meta.push('com '+p.assumido_por);else if(p.mecanico)meta.push('indicado: '+p.mecanico);
   const a=apos&&apos[p.placa];
   if(a&&modo!=='mec')meta.push(a.n+' apontamento(s), '+a.h.toFixed(1).replace('.',',')+' h');
-  let chips=ptChip(p.prioridade,PT_PR[p.prioridade]||PT_PR.Normal)+ptChip(p.status,PT_ST[p.status]||PT_ST.Aguardando);
+  let chips=ptChip(p.prioridade,PT_PR[p.prioridade]||PT_PR.Normal)+ptChip(PT_LBL[st],PT_ST[st]);
   if(p.pernoite)chips+=ptChip(p.turno_em&&diaDe(p.turno_em)===hoje()?'Fica para amanhã':'Veio do turno anterior',['#e8eef4','#1d4568']);
   const cf=conferidoHoje(p);
   if(modo!=='mec'){
@@ -2012,13 +2022,15 @@ function ptItem(p,modo,apos){
   let acts='';
   if(modo==='mec'){
     acts=`<button class="btn btn-p" onclick="patioApontar('${p.id}')">Apontar</button>`;
-    if(p.status==='Aguardando')acts+=`<button class="btn btn-g" onclick="patioStatus('${p.id}','Em manutenção')">Assumir</button>`;
-    else if(p.status==='Em manutenção')acts+=`<button class="btn btn-g" onclick="patioStatus('${p.id}','Pronto')">Marcar pronto</button>`;
+    if(st==='Aguardando')acts+=`<button class="btn btn-g" onclick="entrarOficina('${p.id}',true)">Entrar na oficina e assumir</button>`;
+    else if(st==='Na oficina'&&!p.assumido_por)acts+=`<button class="btn btn-g" onclick="patioStatus('${p.id}','Na oficina')">Assumir</button>`;
+    else if(st==='Na oficina')acts+=`<button class="btn btn-g" onclick="patioStatus('${p.id}','Pronto')">Marcar pronto</button>`;
     else acts=`<span style="color:var(--teal-d);font-size:13px;font-weight:600">✔ Pronto${p.pronto_em?' às '+hhmm(p.pronto_em):''}</span>`+acts;
   }else{
-    acts=`<button class="btn btn-g" onclick="abrirEditPatio('${p.id}')">Editar</button><button class="btn btn-g" onclick="patioSaida('${p.id}')">Saiu</button>`;
+    if(st==='Aguardando')acts=`<button class="btn btn-p" onclick="entrarOficina('${p.id}',false)">Entrar na oficina</button>`;
+    acts+=`<button class="btn btn-g" onclick="abrirEditPatio('${p.id}')">Editar</button><button class="btn btn-g" onclick="patioSaida('${p.id}')">Saiu</button>`;
   }
-  return `<div class="pt-item ${p.prioridade==='Urgente'?'urg ':''}${p.status==='Em manutenção'?'st-E':p.status==='Pronto'?'st-P':'st-A'}">
+  return `<div class="pt-item ${p.prioridade==='Urgente'?'urg ':''}${st==='Na oficina'?'st-E':st==='Pronto'?'st-P':'st-A'}">
     <div class="pt-row"><span class="pt-plate">${esc(p.placa)}</span><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${chips}</div></div>
     <div class="pt-desc">${esc(p.descricao)}</div>
     ${recado}
@@ -2028,29 +2040,39 @@ function ptItem(p,modo,apos){
 }
 
 // ── ações ──
+async function entrarOficina(id,assumir){
+  const p=_patio.find(x=>x.id===id);if(!p)return;
+  const agora=new Date().toISOString();
+  const upd={status:'Na oficina',oficina_em:agora,pronto_em:null,atualizado_em:agora};
+  if(assumir)upd.assumido_por=user.nome;
+  const{error}=await sb.from('patio').update(upd).eq('id',id);
+  if(error){toast('Erro: '+erroAmigavel(error),'err');return;}
+  toast(p.placa+' entrou na oficina','ok');refreshPatioViews();
+}
 async function patioStatus(id,novo){
   const p=_patio.find(x=>x.id===id);if(!p)return;
-  const upd={status:novo,atualizado_em:new Date().toISOString()};
-  if(novo==='Em manutenção'){upd.assumido_por=user.nome;upd.pronto_em=null;}
-  if(novo==='Pronto'){upd.pronto_em=new Date().toISOString();upd.pernoite=false;if(!p.assumido_por)upd.assumido_por=user.nome;}
-  if(novo==='Aguardando'){upd.pronto_em=null;}
+  const agora=new Date().toISOString();
+  const upd={status:novo,atualizado_em:agora};
+  if(novo==='Na oficina'){upd.assumido_por=user.nome;upd.pronto_em=null;if(!p.oficina_em)upd.oficina_em=agora;}
+  if(novo==='Pronto'){upd.pronto_em=agora;upd.pernoite=false;if(!p.assumido_por)upd.assumido_por=user.nome;if(!p.oficina_em)upd.oficina_em=agora;}
+  if(novo==='Aguardando'){upd.pronto_em=null;upd.oficina_em=null;}
   const{error}=await sb.from('patio').update(upd).eq('id',id);
   if(error){toast('Erro: '+erroAmigavel(error),'err');return;}
   toast('Atualizado','ok');refreshPatioViews();
 }
 async function patioSaida(id){
   const p=_patio.find(x=>x.id===id);if(!p)return;
-  if(!confirm('Dar saída da placa '+p.placa+' do pátio?'))return;
+  if(!confirm('Dar saída da placa '+p.placa+'?'))return;
   const{error}=await sb.from('patio').update({saida:new Date().toISOString(),pernoite:false,atualizado_em:new Date().toISOString()}).eq('id',id);
   if(error){toast('Erro: '+erroAmigavel(error),'err');return;}
-  toast(p.placa+' saiu do pátio','ok');refreshPatioViews();
+  toast(p.placa+' saiu','ok');refreshPatioViews();
 }
 function patioApontar(id){
   const p=_patio.find(x=>x.id===id);if(!p)return;
   acClear('placa','apo');setV('apo-placa-v',p.placa);acTag('placa',p.placa,'apo');
   _apoPatio=p.id;
   const box=document.getElementById('apo-patio-box');
-  box.innerHTML=`<div class="pt-from"><div class="pt-from-l">Do pátio</div><div>${esc(p.descricao)}</div>${p.recado_turno?`<div style="color:#92400e"><strong>Recado:</strong> ${esc(p.recado_turno)}</div>`:''}<button class="btn-i" type="button" onclick="limparPatioBox()" aria-label="Fechar">✕</button></div>`;
+  box.innerHTML=`<div class="pt-from"><div class="pt-from-l">${naOficina(p)?'Da oficina':'Do pátio'}</div><div>${esc(p.descricao)}</div>${p.recado_turno?`<div style="color:#92400e"><strong>Recado:</strong> ${esc(p.recado_turno)}</div>`:''}<button class="btn-i" type="button" onclick="limparPatioBox()" aria-label="Fechar">✕</button></div>`;
   box.classList.remove('hidden');
   document.getElementById('apo-card').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -2068,16 +2090,18 @@ function abrirOverlay(id,html){
 }
 function fecharOverlay(id){const e=document.getElementById(id);if(e)e.remove();}
 
-// ── passagem de turno (mecânico) ──
+// ── passagem de turno (mecânico): só o que está dentro da oficina ──
+let _turnoLista=[];
 function abrirTurno(){
-  const rows=_patio.map((p,i)=>`<div class="turno-row">
+  _turnoLista=_patio.filter(naOficina);
+  const rows=_turnoLista.map((p,i)=>`<div class="turno-row">
     <label class="ck"><input type="checkbox" id="tn-ck-${i}" ${p.pernoite?'checked':''} /><span class="pt-plate" style="font-size:15px;min-width:70px;padding-top:6px">${esc(p.placa)}</span><span>fica para amanhã</span></label>
     <div class="pt-meta" style="margin-top:2px">${esc(p.descricao)}</div>
     <input type="text" id="tn-obs-${i}" placeholder="Recado para o próximo turno (opcional)" value="${esc(p.recado_turno||'')}" />
   </div>`).join('');
   abrirOverlay('modal-turno',`<h3>Passagem de turno</h3>
     <div class="pt-sub" style="margin-bottom:14px">Marque os veículos que ficam na oficina para o outro dia e deixe um recado para quem chega. Veículo que não está na lista? Adicione abaixo.</div>
-    ${rows||'<div class="pt-empty">Nenhum veículo na lista agora.</div>'}
+    ${rows||'<div class="pt-empty">Nenhum veículo na oficina agora.</div>'}
     <div class="turno-row turno-novo">
       <div style="font-size:14px;font-weight:700;margin-bottom:8px">Adicionar veículo que ficou na oficina</div>
       <div class="ac-wrap"><input type="text" id="tn-placa-s" placeholder="Buscar placa..." autocomplete="off" oninput="acS(this,'placas','tn-placa-d','tn-placa-v')" onfocus="acS(this,'placas','tn-placa-d','tn-placa-v')" /><input type="hidden" id="tn-placa-v" /><div class="ac-drop hidden" id="tn-placa-d"></div></div>
@@ -2089,8 +2113,8 @@ function abrirTurno(){
 }
 async function salvarTurno(){
   const agora=new Date().toISOString();let erro=null,n=0;
-  for(let i=0;i<_patio.length;i++){
-    const p=_patio[i];
+  for(let i=0;i<_turnoLista.length;i++){
+    const p=_turnoLista[i];
     const ck=document.getElementById('tn-ck-'+i),ob=document.getElementById('tn-obs-'+i);
     if(!ck||!ob)continue;
     const pern=ck.checked,obs=ob.value.trim();
@@ -2104,32 +2128,35 @@ async function salvarTurno(){
     const ex=_patio.find(x=>x.placa===np);
     let e2=null;
     if(ex){
-      e2=(await sb.from('patio').update({pernoite:true,recado_turno:rec||ex.recado_turno||null,turno_por:user.nome,turno_em:agora,atualizado_em:agora}).eq('id',ex.id)).error;
+      const upd={pernoite:true,recado_turno:rec||ex.recado_turno||null,turno_por:user.nome,turno_em:agora,atualizado_em:agora};
+      if(noPatio(ex)){upd.status='Na oficina';upd.oficina_em=agora;}
+      e2=(await sb.from('patio').update(upd).eq('id',ex.id)).error;
     }else{
-      try{e2=(await sb.from('patio').insert({id:novoId(),unidade:unitId,placa:np,descricao:desc,prioridade:'Normal',criado_por:user.nome,origem:'turno',pernoite:true,recado_turno:rec,turno_por:user.nome,turno_em:agora})).error;}catch(x){e2=x;}
+      try{e2=(await sb.from('patio').insert({id:novoId(),unidade:unitId,placa:np,descricao:desc,prioridade:'Normal',status:'Na oficina',oficina_em:agora,criado_por:user.nome,origem:'turno',pernoite:true,recado_turno:rec,turno_por:user.nome,turno_em:agora})).error;}catch(x){e2=x;}
       if(e2&&e2.code==='23505')e2=null;
     }
     if(e2)erro=e2;else n++;
   }
   fecharOverlay('modal-turno');
   if(erro)toast('Erro ao salvar: '+erroAmigavel(erro),'err');
-  else toast(n?'Passagem de turno salva ':'Nada mudou','ok');
+  else toast(n?'Passagem de turno salva':'Nada mudou','ok');
   refreshPatioViews();
 }
 
-// ── mecânico: cartão no topo ──
+// ── mecânico: oficina ao vivo no topo, fila do pátio embaixo ──
 async function renderPatioMec(){
   const el=document.getElementById('patio-mec');if(!el)return;
   if(!(await carregarPatio()))return;
-  const urg=_patio.filter(p=>p.prioridade==='Urgente').length,em=_patio.filter(p=>p.status==='Em manutenção').length;
+  const ofi=_patio.filter(naOficina),fila=_patio.filter(noPatio);
+  const urg=ofi.filter(p=>p.prioridade==='Urgente').length,prontos=ofi.filter(p=>stDe(p)==='Pronto').length;
   const ult=_patio.reduce((m,p)=>p.atualizado_em>m?p.atualizado_em:m,'');
-  const lista=_patio.length?_patio.map(p=>ptItem(p,'mec')).join(''):'<div class="pt-empty">Nenhum veículo na oficina agora.</div>';
   el.innerHTML=`<div class="pt-card">
     <div class="pt-head"><div><div class="pt-title">Na oficina agora <span class="live-dot" title="Ao vivo"></span></div>
       <div class="pt-sub">Ao vivo${ult?' · última atualização às '+hhmm(ult):''}</div></div></div>
-    ${_patio.length?`<div class="pt-chips">${ptChip(_patio.length+(_patio.length===1?' veículo':' veículos'),['#eef0f3','#1b2330'])}${urg?ptChip(urg+(urg===1?' urgente':' urgentes'),PT_PR.Urgente):''}${em?ptChip(em+' em manutenção',PT_ST['Em manutenção']):''}</div>`:''}
-    ${lista}
-    <div class="pt-note">Veículo que <strong>não está no pátio</strong>? Registre o apontamento normalmente, logo abaixo.</div>
+    ${ofi.length?`<div class="pt-chips">${ptChip(ofi.length+(ofi.length===1?' veículo':' veículos'),['#eef0f3','#1b2330'])}${urg?ptChip(urg+(urg===1?' urgente':' urgentes'),PT_PR.Urgente):''}${prontos?ptChip(prontos+(prontos===1?' pronto':' prontos'),PT_ST.Pronto):''}</div>`:''}
+    ${ofi.length?ofi.map(p=>ptItem(p,'mec')).join(''):'<div class="pt-empty">Nenhum veículo dentro da oficina agora.</div>'}
+    ${fila.length?secTitulo('Fila do pátio',fila.length,'esperando para entrar')+fila.map(p=>ptItem(p,'mec')).join(''):''}
+    <div class="pt-note">Veículo que <strong>não está na lista</strong>? Registre o apontamento normalmente, logo abaixo.</div>
     <button class="btn btn-g btn-f" style="margin-top:10px;min-height:44px" onclick="abrirTurno()">Passagem de turno</button>
   </div>`;
 }
@@ -2140,7 +2167,7 @@ async function showLider(){
   const u=UNIDADES[unitId];
   document.getElementById('lider-pill').textContent=u.nome+' — '+u.estado;
   document.getElementById('lider-nome').textContent=user.nome;
-  document.getElementById('lider-bv').textContent='Olá, '+user.nome+'. Este painel é ao vivo: o que você lançar aparece na hora para os mecânicos e para o admin.';
+  document.getElementById('lider-bv').textContent='Olá, '+user.nome+'. Lance aqui os veículos que estão no pátio. Quando um entrar na oficina, toque em "Entrar na oficina". Tudo aparece na hora para os mecânicos e para o admin.';
   document.getElementById('lid-mec').innerHTML=mecOptions('');
   document.getElementById('lid-entrada').textContent='Entrada registrada agora: '+fmtDH(new Date().toISOString());
   setPrio('Normal');_origemConf=false;hide('lid-origem');
@@ -2160,11 +2187,15 @@ async function renderLider(){
   const nao=_patio.filter(p=>conferidoHoje(p)==='nao').length;
   const ult=feitos.map(p=>p.conferido_em).sort().pop();
   document.getElementById('lider-conf-card').innerHTML=`
-    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><div style="font-size:14px;font-weight:700">Conferência do pátio</div><div class="pt-sub">${ult?'última às '+hhmm(ult):'ainda não feita hoje'}</div></div>
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><div style="font-size:14px;font-weight:700">Conferência do pátio e da oficina</div><div class="pt-sub">${ult?'última às '+hhmm(ult):'ainda não feita hoje'}</div></div>
     <div class="pt-sub" style="margin:6px 0 10px;font-size:13px">${feitos.length} de ${_patio.length} conferidos${nao?', '+nao+' diferença(s) encontrada(s)':''}.</div>
     <button class="btn btn-p btn-f" style="min-height:48px" onclick="showConf()" ${_patio.length?'':'disabled'}>Conferir agora</button>`;
-  document.getElementById('lider-list').innerHTML=`<div style="display:flex;align-items:baseline;justify-content:space-between;padding:0 2px;margin-bottom:10px"><div style="font-family:var(--fh);font-size:16px;font-weight:800">Na oficina agora</div><div class="pt-sub">${_patio.length} ${_patio.length===1?'veículo':'veículos'}</div></div>`+
-    (_patio.length?_patio.map(p=>ptItem(p,'lider',apos)).join(''):'<div class="pt-card pt-empty">Nenhum veículo no pátio. Adicione o primeiro acima.</div>');
+  const ofi=_patio.filter(naOficina),fila=_patio.filter(noPatio);
+  document.getElementById('lider-list').innerHTML=
+    secTitulo('Fila do pátio',fila.length,'esperando para entrar')+
+    (fila.length?fila.map(p=>ptItem(p,'lider',apos)).join(''):'<div class="pt-card pt-empty">Nenhum veículo esperando no pátio.</div>')+
+    secTitulo('Na oficina agora',ofi.length)+
+    (ofi.length?ofi.map(p=>ptItem(p,'lider',apos)).join(''):'<div class="pt-card pt-empty">Nenhum veículo dentro da oficina.</div>');
 }
 async function lidAdicionar(){
   const placa=v('lid-placa-v'),desc=v('lid-desc');
@@ -2172,7 +2203,7 @@ async function lidAdicionar(){
   if(!desc)return msg('lid-msg','Descreva o que precisa ser feito','err');
   const btn=document.getElementById('btn-lid-add');btn.disabled=true;btn.textContent='Adicionando...';
   const agora=new Date().toISOString();
-  const row={id:novoId(),unidade:unitId,placa,descricao:desc,prioridade:_lidPrio,mecanico:v('lid-mec')||null,criado_por:user.nome,origem:_origemConf?'conferencia':'lider'};
+  const row={id:novoId(),unidade:unitId,placa,descricao:desc,prioridade:_lidPrio,status:'Aguardando',mecanico:v('lid-mec')||null,criado_por:user.nome,origem:_origemConf?'conferencia':'lider'};
   if(_origemConf){row.conferido_status='ok';row.conferido_em=agora;row.conferido_por=user.nome;}
   let error=null;
   try{error=(await sb.from('patio').insert(row)).error;}catch(e){error=e;}
@@ -2180,31 +2211,36 @@ async function lidAdicionar(){
   btn.disabled=false;btn.textContent='Adicionar ao pátio';
   if(error){
     const dup=error.code==='23505'||/patio_placa_aberta|duplicate/i.test(error.message||'');
-    msg('lid-msg',''+(dup?'Esta placa já está no pátio.':'Erro ao salvar: '+erroAmigavel(error)),'err');return;
+    msg('lid-msg',(dup?'Esta placa já está na lista (pátio ou oficina).':'Erro ao salvar: '+erroAmigavel(error)),'err');return;
   }
-  toast('Veículo adicionado ao pátio','ok');
+  toast('Veículo adicionado à fila do pátio','ok');
   acClear('placa','lid');setV('lid-desc','');setV('lid-mec','');setPrio('Normal');
   document.getElementById('lid-entrada').textContent='Entrada registrada agora: '+fmtDH(new Date().toISOString());
   if(_origemConf){_origemConf=false;hide('lid-origem');showConf();}
   else renderLider();
 }
 
-// ── conferência ──
+// ── conferência: pátio e oficina ──
 async function showConf(){hide('lider-main');show('lider-conf');await renderConf();window.scrollTo(0,0);}
 function voltarLider(){show('lider-main');hide('lider-conf');renderLider();}
+function confItem(p){
+  const c=conferidoHoje(p);
+  return `<div class="pt-item">
+    <div class="pt-row"><span class="pt-plate">${esc(p.placa)}</span>${ptChip(p.prioridade,PT_PR[p.prioridade]||PT_PR.Normal)}</div>
+    <div class="pt-desc">${esc(p.descricao)}</div>
+    <div class="conf-btns"><button class="${c==='ok'?'on-ok':''}" onclick="confMarcar('${p.id}','ok')">Está aqui</button><button class="${c==='nao'?'on-no':''}" onclick="confMarcar('${p.id}','nao')">Não está</button></div>
+  </div>`;
+}
 async function renderConf(){
   if(!(await carregarPatio()))return;
   const total=_patio.length,feitos=_patio.filter(p=>conferidoHoje(p)).length,nao=_patio.filter(p=>conferidoHoje(p)==='nao');
   document.getElementById('conf-prog').innerHTML=`<div style="display:flex;align-items:baseline;justify-content:space-between"><div style="font-size:14px;font-weight:700">${feitos} de ${total} conferidos</div><div class="pt-sub">${fmtDH(new Date().toISOString())}</div></div>
     <div class="pt-prog"><div style="width:${total?Math.round(feitos/total*100):0}%"></div></div>
-    ${nao.length?`<div style="font-size:13px;font-weight:700;color:#9c1f18">${nao.length} diferença(s): ${nao.map(p=>esc(p.placa)).join(', ')} não está(ão) no pátio</div>`:''}`;
-  document.getElementById('conf-list').innerHTML=_patio.length?_patio.map(p=>{
-    const c=conferidoHoje(p);
-    return `<div class="pt-item">
-      <div class="pt-row"><span class="pt-plate">${esc(p.placa)}</span>${ptChip(p.prioridade,PT_PR[p.prioridade]||PT_PR.Normal)}</div>
-      <div class="pt-desc">${esc(p.descricao)}</div>
-      <div class="conf-btns"><button class="${c==='ok'?'on-ok':''}" onclick="confMarcar('${p.id}','ok')">Está aqui</button><button class="${c==='nao'?'on-no':''}" onclick="confMarcar('${p.id}','nao')">Não está</button></div>
-    </div>`;}).join(''):'<div class="pt-card pt-empty">Nenhum veículo na lista.</div>';
+    ${nao.length?`<div style="font-size:13px;font-weight:700;color:#9c1f18">${nao.length} diferença(s): ${nao.map(p=>esc(p.placa)).join(', ')} não encontrado(s)</div>`:''}`;
+  const fila=_patio.filter(noPatio),ofi=_patio.filter(naOficina);
+  document.getElementById('conf-list').innerHTML=!total?'<div class="pt-card pt-empty">Nenhum veículo na lista.</div>':
+    (fila.length?secTitulo('No pátio',fila.length)+fila.map(confItem).join(''):'')+
+    (ofi.length?secTitulo('Na oficina',ofi.length)+ofi.map(confItem).join(''):'');
 }
 async function confMarcar(id,st){
   const{error}=await sb.from('patio').update({conferido_status:st,conferido_em:new Date().toISOString(),conferido_por:user.nome}).eq('id',id);
@@ -2224,11 +2260,12 @@ function confFinalizar(){
 // ── editar (líder / admin) ──
 function abrirEditPatio(id){
   const p=_patio.find(x=>x.id===id);if(!p)return;
+  const st=stDe(p);
   abrirOverlay('modal-edit-patio',`<h3>Editar ${esc(p.placa)}</h3>
     <div class="fg" style="margin-top:12px"><label>O que precisa ser feito *</label><textarea id="pe-desc">${esc(p.descricao)}</textarea></div>
     <div class="fr2" style="margin-bottom:14px">
       <div><label>Prioridade</label><select id="pe-prio"><option ${p.prioridade==='Normal'?'selected':''}>Normal</option><option ${p.prioridade==='Urgente'?'selected':''}>Urgente</option></select></div>
-      <div><label>Situação</label><select id="pe-st">${['Aguardando','Em manutenção','Pronto'].map(s=>`<option ${p.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div><label>Onde está</label><select id="pe-st">${['Aguardando','Na oficina','Pronto'].map(s=>`<option value="${s}" ${st===s?'selected':''}>${PT_LBL[s]}</option>`).join('')}</select></div>
     </div>
     <div class="fg"><label>Mecânico (opcional)</label><select id="pe-mec">${mecOptions(p.mecanico||'')}</select></div>
     <div style="display:flex;gap:10px;margin-top:4px"><button class="btn btn-g" style="flex:1" onclick="fecharOverlay('modal-edit-patio')">Cancelar</button><button class="btn btn-p" style="flex:2" onclick="salvarEditPatio('${p.id}')">Salvar alterações</button></div>`);
@@ -2236,41 +2273,45 @@ function abrirEditPatio(id){
 async function salvarEditPatio(id){
   const p=_patio.find(x=>x.id===id);if(!p)return;
   const desc=v('pe-desc');if(!desc){toast('Descreva o que precisa ser feito','err');return;}
-  const st=v('pe-st');
-  const upd={descricao:desc,prioridade:v('pe-prio'),mecanico:v('pe-mec')||null,status:st,atualizado_em:new Date().toISOString()};
-  if(st!==p.status){
-    if(st==='Pronto'){upd.pronto_em=new Date().toISOString();upd.pernoite=false;}
+  const st=v('pe-st'),agora=new Date().toISOString();
+  const upd={descricao:desc,prioridade:v('pe-prio'),mecanico:v('pe-mec')||null,status:st,atualizado_em:agora};
+  if(st!==stDe(p)){
+    if(st==='Pronto'){upd.pronto_em=agora;upd.pernoite=false;if(!p.oficina_em)upd.oficina_em=agora;}
     else upd.pronto_em=null;
+    if(st==='Na oficina'&&!p.oficina_em)upd.oficina_em=agora;
+    if(st==='Aguardando')upd.oficina_em=null;
   }
   const{error}=await sb.from('patio').update(upd).eq('id',id);
   if(error){toast('Erro: '+erroAmigavel(error),'err');return;}
   fecharOverlay('modal-edit-patio');toast('Atualizado','ok');refreshPatioViews();
 }
 
-// ── admin ──
+// ── admin: oficina ao vivo ──
 async function renderPatioAdmin(){
   if(!(await carregarPatio()))return;
   const apos=await aposDoPatio();
-  const urg=_patio.filter(p=>p.prioridade==='Urgente');
-  const mais=_patio.slice().sort((a,b)=>new Date(a.entrada)-new Date(b.entrada))[0];
+  const ofi=_patio.filter(naOficina),fila=_patio.filter(noPatio);
+  const urgFila=fila.filter(p=>p.prioridade==='Urgente');
+  const mais=ofi.slice().sort((a,b)=>new Date(inicioOficina(a))-new Date(inicioOficina(b)))[0];
   const feitos=_patio.filter(p=>conferidoHoje(p));
   const naoLoc=_patio.filter(p=>conferidoHoje(p)==='nao');
   const ult=feitos.map(p=>p.conferido_em).sort().pop();
+  const prontos=ofi.filter(p=>stDe(p)==='Pronto').length;
   const st=(l,val,cls,nota)=>`<div class="stat"><div class="stat-label">${l}</div><div class="stat-val ${cls}">${val}</div><div style="font-size:12px;color:var(--text2);margin-top:2px">${nota}</div></div>`;
   document.getElementById('patio-stats').innerHTML=
-    st('Na oficina agora',_patio.length,'teal','veículos na lista')+
-    st('Urgentes',urg.length,'',urg.length?esc(urg.map(p=>p.placa).join(', ')):'nenhum')+
-    st('Maior tempo',mais?tempoPatio(mais.entrada):'—','',mais?esc(mais.placa):'—')+
+    st('Na oficina agora',ofi.length,'teal',prontos?prontos+' pronto(s) para sair':'nenhum pronto ainda')+
+    st('Fila do pátio',fila.length,'',urgFila.length?urgFila.length+' urgente(s): '+esc(urgFila.map(p=>p.placa).join(', ')):'esperando para entrar')+
+    st('Maior tempo na oficina',mais?tempoPatio(inicioOficina(mais)):'—','',mais?esc(mais.placa):'—')+
     st('Última conferência',ult?hhmm(ult):'—','',ult?feitos.length+' de '+_patio.length+' · '+naoLoc.length+' diferença(s)':'ainda não feita hoje');
   const col=(titulo,lista)=>`<div class="pt-col"><h4>${titulo}<span>${lista.length}</span></h4>${lista.length?lista.map(p=>ptItem(p,'admin',apos)).join(''):'<div class="pt-item pt-empty">Vazio</div>'}</div>`;
   document.getElementById('patio-cols').innerHTML=
-    col('Aguardando',_patio.filter(p=>p.status==='Aguardando'))+
-    col('Em manutenção',_patio.filter(p=>p.status==='Em manutenção'))+
-    col('Pronto para sair',_patio.filter(p=>p.status==='Pronto'));
+    col('Fila do pátio',fila)+
+    col('Na oficina',ofi.filter(p=>stDe(p)==='Na oficina'))+
+    col('Pronto para sair',ofi.filter(p=>stDe(p)==='Pronto'));
   const novas=_patio.filter(p=>p.origem==='conferencia'&&diaDe(p.entrada)===hoje());
-  const linhas=naoLoc.map(p=>`<div style="padding:14px 20px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div style="font-size:13px;line-height:1.4"><strong>${esc(p.placa)}</strong> está na lista, mas ${esc(p.conferido_por||'o líder')} não encontrou no pátio (${hhmm(p.conferido_em)})</div><button class="btn btn-g" style="min-height:44px" onclick="patioSaida('${p.id}')">Dar saída</button></div>`).join('')+
-    novas.map(p=>`<div style="padding:14px 20px;border-top:1px solid var(--border);font-size:13px;line-height:1.4"><strong>${esc(p.placa)}</strong> foi vista no pátio e não estava na lista (conferência de ${esc(p.criado_por||'líder')} às ${hhmm(p.entrada)})</div>`).join('');
-  document.getElementById('patio-dif').innerHTML=`<div class="tbl-head"><div><h3>Diferenças da conferência de hoje</h3><p>O que o sistema mostra e o que o líder encontrou no pátio real</p></div></div>`+
+  const linhas=naoLoc.map(p=>`<div style="padding:14px 20px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div style="font-size:13px;line-height:1.4"><strong>${esc(p.placa)}</strong> está na lista (${PT_LBL[stDe(p)].toLowerCase()}), mas ${esc(p.conferido_por||'o líder')} não encontrou (${hhmm(p.conferido_em)})</div><button class="btn btn-g" style="min-height:44px" onclick="patioSaida('${p.id}')">Dar saída</button></div>`).join('')+
+    novas.map(p=>`<div style="padding:14px 20px;border-top:1px solid var(--border);font-size:13px;line-height:1.4"><strong>${esc(p.placa)}</strong> foi visto no pátio e não estava na lista (conferência de ${esc(p.criado_por||'líder')} às ${hhmm(p.entrada)})</div>`).join('');
+  document.getElementById('patio-dif').innerHTML=`<div class="tbl-head"><div><h3>Diferenças da conferência de hoje</h3><p>O que o sistema mostra e o que o líder encontrou no pátio e na oficina</p></div></div>`+
     (linhas||'<div class="td-empty" style="padding:24px;text-align:center;color:var(--text2)">'+(ult?'Tudo bateu na conferência.':'Nenhuma conferência feita hoje.')+'</div>');
 }
 async function patioHist(){
@@ -2282,7 +2323,7 @@ async function patioHist(){
   const{data,error}=await q;
   if(error){tb.innerHTML='<tr><td class="td-empty" colspan="6">Erro ao carregar</td></tr>';return;}
   if(!data.length){tb.innerHTML='<tr><td class="td-empty" colspan="6">Nenhum veículo saiu ainda</td></tr>';return;}
-  tb.innerHTML=data.map(p=>`<tr><td><span class="plate">${esc(p.placa)}</span></td><td>${esc(p.descricao)}</td><td>${fmtDH(p.entrada)}</td><td>${fmtDH(p.saida)}</td><td><strong>${tempoPatio(p.entrada,p.saida)}</strong></td><td>${esc(p.assumido_por||p.mecanico||'—')}</td></tr>`).join('');
+  tb.innerHTML=data.map(p=>`<tr><td><span class="plate">${esc(p.placa)}</span></td><td>${esc(p.descricao)}</td><td>${fmtDH(p.entrada)}</td><td>${fmtDH(p.saida)}</td><td><strong>${p.oficina_em?tempoPatio(p.oficina_em,p.saida)+' na oficina':tempoPatio(p.entrada,p.saida)}</strong></td><td>${esc(p.assumido_por||p.mecanico||'—')}</td></tr>`).join('');
 }
 
 // ── tempo real ──
