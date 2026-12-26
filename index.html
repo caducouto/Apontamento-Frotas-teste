@@ -651,6 +651,8 @@ td .plate{font-size:13px;padding:1px 7px}
       <button class="sb-btn" onclick="showTab('tipos')" id="tbtn-tipos"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg></span><span>Tipos</span></button>
       <div class="sb-sep">Análise</div>
       <button class="sb-btn" onclick="showTab('dashboard')" id="tbtn-dashboard"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span><span>Dashboard</span></button>
+      <button class="sb-btn" onclick="showTab('hfunc')" id="tbtn-hfunc"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"/></svg></span><span>Horas por funcionário</span></button>
+      <button class="sb-btn" onclick="showTab('hplaca')" id="tbtn-hplaca"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></span><span>Horas por placa</span></button>
       <button class="sb-btn" onclick="showTab('alertas')" id="tbtn-alertas"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg></span><span>Alertas</span></button>
       <button class="sb-btn" onclick="showTab('exportar')" id="tbtn-exportar"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></span><span>Exportar</span></button>
       <div class="sb-sep" id="sep-admins">Acesso</div>
@@ -785,48 +787,74 @@ td .plate{font-size:13px;padding:1px 7px}
 
       <!-- DASHBOARD -->
       <div id="atab-dashboard" class="atab hidden">
-        <div class="page-title">Dashboard</div><div class="page-sub">Análise de horas por período</div>
+        <div class="page-title">Dashboard</div><div class="page-sub">Visão geral das horas no período</div>
         <div class="filter-bar" style="margin-bottom:20px">
           <h3>Período</h3>
           <div class="filter-row">
             <div class="fg"><label>Mês</label><select id="d-mes"></select></div>
             <div class="fg"><label>Ano</label><select id="d-ano"></select></div>
-            <div class="fg" style="min-width:200px"><label>Placa (opcional)</label>
-              <div class="ac-wrap"><input type="text" id="d-placa-s" placeholder="Buscar placa..." autocomplete="off" oninput="acS(this,'placas','d-placa-d','d-placa-v')" onfocus="acS(this,'placas','d-placa-d','d-placa-v')" /><input type="hidden" id="d-placa-v" /><div class="ac-drop hidden" id="d-placa-d"></div></div>
-              <div id="d-placa-t"></div>
-            </div>
             <button class="btn btn-p" onclick="renderDash()">Filtrar</button>
           </div>
         </div>
-        <div id="d-placa-view" class="hidden"></div>
-        <div id="d-geral">
         <div class="stats" style="margin-bottom:20px">
           <div class="stat"><div class="stat-label">Total Horas</div><div class="stat-val teal" id="d-horas">—</div></div>
           <div class="stat"><div class="stat-label">Apontamentos</div><div class="stat-val" id="d-apo">—</div></div>
           <div class="stat"><div class="stat-label">Média/apt</div><div class="stat-val" id="d-media">—</div></div>
           <div class="stat"><div class="stat-label">Colaboradores</div><div class="stat-val" id="d-mecs">—</div></div>
         </div>
-        <div class="tbl-wrap" style="margin-bottom:20px">
-          <div class="tbl-head"><h3>Horas por Funcionário</h3></div>
+        <div class="charts-grid">
+          <div class="chart-card"><h3>Horas por Placa</h3><p>Top 10</p><div class="chart-wrap"><canvas id="ch-placa"></canvas></div></div>
+          <div class="chart-card"><h3>Horas por Evento</h3><p>Distribuição</p><div class="chart-wrap"><canvas id="ch-evento"></canvas></div></div>
+          <div class="chart-card"><h3>Horas por Subsistema</h3><p>Top 10</p><div class="chart-wrap"><canvas id="ch-sub"></canvas></div></div>
+          <div class="chart-card"><h3>Horas por Colaborador</h3><p>Top 10</p><div class="chart-wrap"><canvas id="ch-mec"></canvas></div></div>
+        </div>
+      </div>
+
+      <!-- HORAS POR FUNCIONÁRIO -->
+      <div id="atab-hfunc" class="atab hidden">
+        <div class="page-title">Horas por funcionário</div><div class="page-sub">Horas apontadas por cada funcionário, comparadas com o esperado do turno</div>
+        <div class="filter-bar" style="margin-bottom:20px">
+          <h3>Período</h3>
+          <div class="filter-row">
+            <div class="fg"><label>Mês</label><select id="hf-mes"></select></div>
+            <div class="fg"><label>Ano</label><select id="hf-ano"></select></div>
+            <button class="btn btn-p" onclick="renderHFunc()">Filtrar</button>
+          </div>
+        </div>
+        <div class="tbl-wrap" >
+          <div class="tbl-head"><h3>Funcionários no período</h3></div>
           <div style="overflow-x:auto"><table>
             <thead><tr><th>Funcionário</th><th style="text-align:center">Apontamentos</th><th style="text-align:right">Horas</th><th style="text-align:right">Esperado</th><th style="text-align:center">Status</th></tr></thead>
             <tbody id="d-func-tbody"><tr><td class="td-empty" colspan="5">Clique em Filtrar</td></tr></tbody>
           </table></div>
         </div>
-        <div class="tbl-wrap" style="margin-bottom:20px">
-          <div class="tbl-head"><div><h3>Horas por Placa</h3><p>Clique numa placa para ver os dias dela na oficina</p></div>
+      </div>
+
+      <!-- HORAS POR PLACA -->
+      <div id="atab-hplaca" class="atab hidden">
+        <div class="page-title">Horas por placa</div><div class="page-sub">Quanto tempo cada veículo passou na oficina. Escolha uma placa para ver os dias dela.</div>
+        <div class="filter-bar" style="margin-bottom:20px">
+          <h3>Período</h3>
+          <div class="filter-row">
+            <div class="fg"><label>Mês</label><select id="hp-mes"></select></div>
+            <div class="fg"><label>Ano</label><select id="hp-ano"></select></div>
+            <div class="fg" style="min-width:200px"><label>Placa (opcional)</label>
+              <div class="ac-wrap"><input type="text" id="d-placa-s" placeholder="Buscar placa..." autocomplete="off" oninput="acS(this,'placas','d-placa-d','d-placa-v')" onfocus="acS(this,'placas','d-placa-d','d-placa-v')" /><input type="hidden" id="d-placa-v" /><div class="ac-drop hidden" id="d-placa-d"></div></div>
+              <div id="d-placa-t"></div>
+            </div>
+            <button class="btn btn-p" onclick="renderHPlaca()">Filtrar</button>
+          </div>
+        </div>
+        <div id="d-placa-view" class="hidden"></div>
+        <div id="hp-lista">
+        <div class="tbl-wrap" >
+          <div class="tbl-head"><div><h3>Placas no período</h3><p>Clique numa placa para ver os dias dela na oficina</p></div>
             <input type="text" id="d-placa-busca" placeholder="Procurar placa" style="width:170px" oninput="this.value=this.value.toUpperCase();desenharPlacasDash()" /></div>
           <div style="overflow-x:auto"><table>
             <thead><tr><th>Placa</th><th style="text-align:center">Apontamentos</th><th style="text-align:center">Dias na oficina</th><th style="text-align:right">Horas</th><th style="text-align:right">Último dia</th></tr></thead>
             <tbody id="d-placa-tbody"><tr><td class="td-empty" colspan="5">Clique em Filtrar</td></tr></tbody>
           </table></div>
           <div id="d-placa-mais" style="padding:10px 20px;border-top:1px solid var(--border)" class="hidden"></div>
-        </div>
-        <div class="charts-grid">
-          <div class="chart-card"><h3>Horas por Placa</h3><p>Top 10</p><div class="chart-wrap"><canvas id="ch-placa"></canvas></div></div>
-          <div class="chart-card"><h3>Horas por Evento</h3><p>Distribuição</p><div class="chart-wrap"><canvas id="ch-evento"></canvas></div></div>
-          <div class="chart-card"><h3>Horas por Subsistema</h3><p>Top 10</p><div class="chart-wrap"><canvas id="ch-sub"></canvas></div></div>
-          <div class="chart-card"><h3>Horas por Colaborador</h3><p>Top 10</p><div class="chart-wrap"><canvas id="ch-mec"></canvas></div></div>
         </div>
         </div>
       </div>
@@ -923,7 +951,7 @@ td .plate{font-size:13px;padding:1px 7px}
 // ══════════════════════════════════════
 //  VERSÃO DO APP
 // ══════════════════════════════════════
-const APP_VERSION = '1.4.2'; // ← atualize este número a cada deploy
+const APP_VERSION = '1.5.0'; // ← atualize este número a cada deploy
 
 // ══════════════════════════════════════
 //  CONFIGURAÇÃO — único Supabase
@@ -1438,6 +1466,8 @@ function showTab(name) {
   if(name==='subsistemas')  renderItems('subsistemas','subs-grid','nome');
   if(name==='tipos')        renderItems('tipos','tipos-grid','nome');
   if(name==='dashboard')    renderDash();
+  if(name==='hfunc')        renderHFunc();
+  if(name==='hplaca')       renderHPlaca();
   if(name==='alertas')      renderAlertas();
   if(name==='admins')       renderAdmins();
 }
@@ -1698,34 +1728,52 @@ async function delAdmin(id){
 }
 
 // ── Dashboard ──
-async function renderDash() {
-  const mes=parseInt(document.getElementById('d-mes').value)||0;
-  const ano=parseInt(document.getElementById('d-ano').value)||new Date().getFullYear();
-  const placaSel=v('d-placa-v');
-  if(placaSel){hide('d-geral');show('d-placa-view');return renderDashPlaca(placaSel,mes,ano);}
-  show('d-geral');hide('d-placa-view');
+function periodoSel(pfx,anoTodoPorAno){
+  const mes=parseInt(document.getElementById(pfx+'-mes').value)||0;
+  const ano=parseInt(document.getElementById(pfx+'-ano').value)||new Date().getFullYear();
+  return{mes,ano};
+}
+async function aposPeriodo(mes,ano,soAno){
   let q=sb.from('apontamentos').select('*').eq('unidade',unitId);
-  if(mes&&ano){const ini=`${ano}-${String(mes).padStart(2,'0')}-01`;const fim=`${ano}-${String(mes).padStart(2,'0')}-${new Date(ano,mes,0).getDate()}`;q=q.gte('data',ini).lte('data',fim);}
-  const{data}=await todas(q);if(!data)return;
+  if(mes){const ini=`${ano}-${String(mes).padStart(2,'0')}-01`;const fim=`${ano}-${String(mes).padStart(2,'0')}-${new Date(ano,mes,0).getDate()}`;q=q.gte('data',ini).lte('data',fim);}
+  else if(soAno){q=q.gte('data',`${ano}-01-01`).lte('data',`${ano}-12-31`);}
+  const{data}=await todas(q);return data;
+}
+async function renderDash() {
+  const{mes,ano}=periodoSel('d');
+  const data=await aposPeriodo(mes,ano,false);if(!data)return;
   const totalH=data.reduce((s,a)=>s+(parseFloat(a.horas)||0),0);
   const totalA=data.length,media=totalA?totalH/totalA:0,mecs=new Set(data.map(a=>a.colaborador)).size;
   document.getElementById('d-horas').textContent=totalH.toFixed(1);
   document.getElementById('d-apo').textContent=totalA;
   document.getElementById('d-media').textContent=media.toFixed(2);
   document.getElementById('d-mecs').textContent=mecs;
+  mkChart('ch-placa','bar',agrp(data,'placa',10),'#1d4568');
+  mkChart('ch-evento','doughnut',agrp(data,'evento',12),null);
+  mkChart('ch-sub','bar',agrp(data,'subsistema',10),'#3b82f6',true);
+  mkChart('ch-mec','bar',agrp(data,'colaborador',10),'#f59e0b');
+}
+async function renderHFunc(){
+  const{mes,ano}=periodoSel('hf');
+  const tbody=document.getElementById('d-func-tbody');
+  tbody.innerHTML='<tr><td class="td-empty" colspan="5">Carregando...</td></tr>';
+  const data=await aposPeriodo(mes,ano,true);if(!data)return;
   const fMap={};
   data.forEach(a=>{const k=a.colaborador||'—';if(!fMap[k])fMap[k]={apo:0,horas:0};fMap[k].apo++;fMap[k].horas+=parseFloat(a.horas)||0;});
-  const tbody=document.getElementById('d-func-tbody');
   tbody.innerHTML=Object.entries(fMap).sort((a,b)=>b[1].horas-a[1].horas).map(([nome,val])=>{
     const colab=CACHE.colaboradores.find(c=>c.nome===nome);
     const esp=hEsp(colab?.turno,mes,ano);const ok=esp?val.horas>=esp*0.95:null;
     return`<tr><td><strong>${nome}</strong><div style="font-size:11px;color:var(--text2)">${colab?.funcao||'—'}</div></td><td style="text-align:center">${val.apo}</td><td style="text-align:right;font-weight:600;color:var(--teal)">${val.horas.toFixed(2)}h</td><td style="text-align:right;color:var(--text2)">${esp?esp+'h':'—'}</td><td style="text-align:center">${ok===null?'—':ok?'<span class="badge b-pre">✔ OK</span>':'<span class="badge b-cor">A cumprir</span>'}</td></tr>`;
   }).join('')||'<tr><td class="td-empty" colspan="5">Sem dados</td></tr>';
+}
+async function renderHPlaca(){
+  const{mes,ano}=periodoSel('hp');
+  const placaSel=v('d-placa-v');
+  if(placaSel){hide('hp-lista');show('d-placa-view');return renderDashPlaca(placaSel,mes,ano);}
+  show('hp-lista');hide('d-placa-view');
+  document.getElementById('d-placa-tbody').innerHTML='<tr><td class="td-empty" colspan="5">Carregando...</td></tr>';
+  const data=await aposPeriodo(mes,ano,true);if(!data)return;
   montarPlacasDash(data);
-  mkChart('ch-placa','bar',agrp(data,'placa',10),'#1d4568');
-  mkChart('ch-evento','doughnut',agrp(data,'evento',12),null);
-  mkChart('ch-sub','bar',agrp(data,'subsistema',10),'#3b82f6',true);
-  mkChart('ch-mec','bar',agrp(data,'colaborador',10),'#f59e0b');
 }
 
 // ── Alertas ──
@@ -2404,7 +2452,7 @@ function desenharPlacasDash(){
 }
 function abrirPlacaDash(placa){
   acClear('placa','d');document.getElementById('d-placa-v').value=placa;acTag('placa',placa,'d');
-  renderDash();window.scrollTo({top:0,behavior:'smooth'});
+  renderHPlaca();window.scrollTo({top:0,behavior:'smooth'});
 }
 
 // ── Dashboard por placa ──
@@ -2509,8 +2557,8 @@ function populateSelects(){
   const y=new Date().getFullYear();const m=new Date().getMonth()+1;
   const mesOpts=MESES.slice(1).map((n,i)=>`<option value="${i+1}" ${i+1===m?'selected':''}>${n}</option>`).join('');
   const anoOpts=Array.from({length:6},(_,i)=>{const yr=y+1-i;return`<option value="${yr}" ${yr===y?'selected':''}>${yr}</option>`;}).join('');
-  ['f-mes','bf-mes','d-mes','exp-mes'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=(id==='d-mes'?'<option value="">Todos</option>':id==='f-mes'?'<option value="0">Ano todo</option>':'')+mesOpts;});
-  ['f-ano','bf-ano','d-ano','exp-ano'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=anoOpts;});
+  ['f-mes','bf-mes','d-mes','exp-mes','hf-mes','hp-mes'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=(id==='d-mes'?'<option value="">Todos</option>':(id==='f-mes'||id==='hf-mes'||id==='hp-mes')?'<option value="0">Ano todo</option>':'')+mesOpts;});
+  ['f-ano','bf-ano','d-ano','exp-ano','hf-ano','hp-ano'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=anoOpts;});
 }
 function show(id){document.getElementById(id)?.classList.remove('hidden');}
 function hide(id){document.getElementById(id)?.classList.add('hidden');}
