@@ -355,6 +355,19 @@ td .plate{font-size:13px;padding:1px 7px}
 #faixa-teste{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9990;background:#9a6200;color:#fff;font:600 12px var(--fb);padding:6px 12px;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}
 .pt-sec{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:18px 2px 10px}
 .pt-sec-t{font-size:15px;font-weight:600}
+.dp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.dp-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dp-sem{margin-bottom:4px}.dp-sem span{text-align:center;font-size:11px;color:var(--text3)}
+.dp-d{height:40px;border-radius:4px;background:var(--surface2);color:var(--text3);font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+.dp-d b{font-size:11px;font-weight:600}
+.dp-d.l1{background:#d6e2ee;color:#1d4568}.dp-d.l2{background:#8fb0cf;color:#0f2a44}.dp-d.l3{background:#1d4568;color:#fff}
+.dp-d.lp{background:transparent;border:1px dashed var(--border2)}
+.dp-ano{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.dp-mt{font-size:12px;font-weight:600;margin-bottom:4px;text-transform:capitalize}
+.dp-mini .dp-d{height:14px;border-radius:2px}
+.dp-leg{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:12px;color:var(--text2)}
+.dp-leg span{display:flex;align-items:center;gap:6px}.dp-leg i.dp-d{width:14px;height:14px;display:inline-block}
+.dp-pass{border-top:1px solid var(--border);padding:10px 0}
 @media(max-width:768px){
   .stats{grid-template-columns:1fr 1fr}.charts-grid{grid-template-columns:1fr}
   .sidebar{width:48px}.sb-btn span:last-child{display:none}
@@ -777,9 +790,15 @@ td .plate{font-size:13px;padding:1px 7px}
           <div class="filter-row">
             <div class="fg"><label>Mês</label><select id="d-mes"></select></div>
             <div class="fg"><label>Ano</label><select id="d-ano"></select></div>
+            <div class="fg" style="min-width:200px"><label>Placa (opcional)</label>
+              <div class="ac-wrap"><input type="text" id="d-placa-s" placeholder="Buscar placa..." autocomplete="off" oninput="acS(this,'placas','d-placa-d','d-placa-v')" onfocus="acS(this,'placas','d-placa-d','d-placa-v')" /><input type="hidden" id="d-placa-v" /><div class="ac-drop hidden" id="d-placa-d"></div></div>
+              <div id="d-placa-t"></div>
+            </div>
             <button class="btn btn-p" onclick="renderDash()">Filtrar</button>
           </div>
         </div>
+        <div id="d-placa-view" class="hidden"></div>
+        <div id="d-geral">
         <div class="stats" style="margin-bottom:20px">
           <div class="stat"><div class="stat-label">Total Horas</div><div class="stat-val teal" id="d-horas">—</div></div>
           <div class="stat"><div class="stat-label">Apontamentos</div><div class="stat-val" id="d-apo">—</div></div>
@@ -798,6 +817,7 @@ td .plate{font-size:13px;padding:1px 7px}
           <div class="chart-card"><h3>Horas por Evento</h3><p>Distribuição</p><div class="chart-wrap"><canvas id="ch-evento"></canvas></div></div>
           <div class="chart-card"><h3>Horas por Subsistema</h3><p>Top 10</p><div class="chart-wrap"><canvas id="ch-sub"></canvas></div></div>
           <div class="chart-card"><h3>Horas por Colaborador</h3><p>Top 10</p><div class="chart-wrap"><canvas id="ch-mec"></canvas></div></div>
+        </div>
         </div>
       </div>
 
@@ -893,7 +913,7 @@ td .plate{font-size:13px;padding:1px 7px}
 // ══════════════════════════════════════
 //  VERSÃO DO APP
 // ══════════════════════════════════════
-const APP_VERSION = '1.4.0'; // ← atualize este número a cada deploy
+const APP_VERSION = '1.4.1'; // ← atualize este número a cada deploy
 
 // ══════════════════════════════════════
 //  CONFIGURAÇÃO — único Supabase
@@ -1671,6 +1691,9 @@ async function delAdmin(id){
 async function renderDash() {
   const mes=parseInt(document.getElementById('d-mes').value)||0;
   const ano=parseInt(document.getElementById('d-ano').value)||new Date().getFullYear();
+  const placaSel=v('d-placa-v');
+  if(placaSel){hide('d-geral');show('d-placa-view');return renderDashPlaca(placaSel,mes,ano);}
+  show('d-geral');hide('d-placa-view');
   let q=sb.from('apontamentos').select('*').eq('unidade',unitId);
   if(mes&&ano){const ini=`${ano}-${String(mes).padStart(2,'0')}-01`;const fim=`${ano}-${String(mes).padStart(2,'0')}-${new Date(ano,mes,0).getDate()}`;q=q.gte('data',ini).lte('data',fim);}
   const{data}=await todas(q);if(!data)return;
@@ -2344,6 +2367,78 @@ function refreshPatioViews(){
     if(visivel('lider-screen')){if(visivel('lider-conf'))renderConf();else renderLider();}
     if(visivel('admin-screen')&&visivel('atab-patio'))renderPatioAdmin();
   },250);
+}
+
+// ── Dashboard por placa ──
+const DIAS_SEM=['dom','seg','ter','qua','qui','sex','sáb'];
+const MESES_NOME=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+function hNum(x){return (Math.round(x*10)/10).toFixed(1).replace('.',',');}
+function dataLocal(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
+function diasEntre(iniIso,fimIso){const out=[];const a=new Date(iniIso),b=fimIso?new Date(fimIso):new Date();const d=new Date(a.getFullYear(),a.getMonth(),a.getDate());while(d<=b){out.push(d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()));d.setDate(d.getDate()+1);}return out;}
+function calMes(ano,mes,horasDia,diasOfi,mini){
+  const n=new Date(ano,mes,0).getDate(),ini=new Date(ano,mes-1,1).getDay();
+  let h=mini?'':'<div class="dp-cal dp-sem">'+['D','S','T','Q','Q','S','S'].map(x=>`<span>${x}</span>`).join('')+'</div>';
+  h+=`<div class="dp-cal${mini?' dp-mini':''}">`+'<div></div>'.repeat(ini);
+  for(let d=1;d<=n;d++){
+    const k=ano+'-'+p2(mes)+'-'+p2(d),hr=horasDia[k]||0;
+    const cls=hr?(hr<4?'l1':hr<8?'l2':'l3'):(diasOfi.has(k)?'lp':'');
+    const tit=hr?`${p2(d)}/${p2(mes)}: ${hNum(hr)} h`:(diasOfi.has(k)?`${p2(d)}/${p2(mes)}: na oficina, sem apontamento`:'');
+    h+=`<div class="dp-d ${cls}"${tit?` title="${tit}"`:''}>${mini?'':d}${hr&&!mini?`<b>${hNum(hr)}h</b>`:''}</div>`;
+  }
+  return h+'</div>';
+}
+async function renderDashPlaca(placa,mes,ano){
+  const el=document.getElementById('d-placa-view');
+  el.innerHTML='<div class="card" style="text-align:center;color:var(--text2)">Carregando...</div>';
+  const ini=mes?`${ano}-${p2(mes)}-01`:`${ano}-01-01`;
+  const fim=mes?`${ano}-${p2(mes)}-${new Date(ano,mes,0).getDate()}`:`${ano}-12-31`;
+  const [ra,rp]=await Promise.all([
+    todas(sb.from('apontamentos').select('*').eq('unidade',unitId).eq('placa',placa).gte('data',ini).lte('data',fim).order('data',{ascending:true})),
+    sb.from('patio').select('*').eq('unidade',unitId).eq('placa',placa).order('entrada',{ascending:true})
+  ]);
+  if(ra.error){el.innerHTML='<div class="card">Erro ao carregar: '+esc(erroAmigavel(ra.error))+'</div>';return;}
+  const apos=ra.data||[];
+  const fimDia=new Date(dataLocal(fim).getTime()+864e5),iniDia=dataLocal(ini);
+  const pass=(rp.data||[]).filter(p=>new Date(p.entrada)<fimDia&&(!p.saida||new Date(p.saida)>=iniDia));
+  const horasDia={};apos.forEach(a=>{horasDia[a.data]=(horasDia[a.data]||0)+(parseFloat(a.horas)||0);});
+  const diasOfi=new Set();
+  pass.forEach(p=>diasEntre(inicioOficina(p),p.saida).forEach(d=>{if(d>=ini&&d<=fim)diasOfi.add(d);}));
+  const todosDias=new Set([...Object.keys(horasDia),...diasOfi]);
+  const totalH=apos.reduce((s,a)=>s+(parseFloat(a.horas)||0),0);
+  const paradoMin=pass.reduce((s,p)=>s+Math.max(0,((p.saida?new Date(p.saida):new Date())-new Date(inicioOficina(p)))/60000),0);
+  const paradoTxt=pass.length?tempoPatio(new Date(Date.now()-paradoMin*60000).toISOString()):'—';
+  const periodo=mes?MESES_NOME[mes-1]+' de '+ano:ano;
+  const st=(l,val,nota)=>`<div class="stat"><div class="stat-label">${l}</div><div class="stat-val">${val}</div><div style="font-size:12px;color:var(--text2);margin-top:2px">${nota}</div></div>`;
+  let html=`<div class="stats" style="margin-bottom:20px">`+
+    st('Dias na oficina',todosDias.size,pass.length?`em ${pass.length} passage${pass.length===1?'m':'ns'}`:'dias com apontamento')+
+    st('Horas gastas',hNum(totalH)+' h','soma dos apontamentos')+
+    st('Apontamentos',apos.length,apos.length?'média '+hNum(totalH/apos.length)+' h cada':'nenhum no período')+
+    st('Tempo parado',paradoTxt,pass.length?'da entrada até a saída':'sem registro de entrada e saída')+
+    `</div>`;
+  if(!apos.length&&!pass.length){
+    el.innerHTML=html+`<div class="card" style="text-align:center;color:var(--text2)">A placa ${esc(placa)} não teve apontamentos nem passagens pela oficina em ${periodo}.</div>`;return;
+  }
+  const cal=mes?calMes(ano,mes,horasDia,diasOfi,false):
+    `<div class="dp-ano">`+MESES_NOME.map((m,i)=>`<div><div class="dp-mt">${m}</div>${calMes(ano,i+1,horasDia,diasOfi,true)}</div>`).join('')+`</div>`;
+  const legenda=`<div class="dp-leg"><span><i class="dp-d l1"></i>até 4 h</span><span><i class="dp-d l2"></i>4 a 8 h</span><span><i class="dp-d l3"></i>8 h ou mais</span>${diasOfi.size?'<span><i class="dp-d lp"></i>na oficina sem apontamento</span>':''}</div>`;
+  const passHtml=pass.length?pass.map(p=>{
+    const a0=diaDe(inicioOficina(p)),a1=p.saida?diaDe(p.saida):hoje();
+    const hs=apos.filter(a=>a.data>=a0&&a.data<=a1).reduce((s,a)=>s+(parseFloat(a.horas)||0),0);
+    return `<div class="dp-pass"><div style="font-size:13px;font-weight:600">${fmtDH(inicioOficina(p))} até ${p.saida?fmtDH(p.saida):'agora (ainda na oficina)'}</div>
+      <div style="font-size:12px;color:var(--text2)">${tempoPatio(inicioOficina(p),p.saida)} parado · ${hNum(hs)} h de serviço${p.assumido_por?' · '+esc(p.assumido_por):''}</div>
+      <div style="font-size:13px;margin-top:4px">${esc(p.descricao)}</div></div>`;}).join(''):
+    `<div style="font-size:13px;color:var(--text2);padding:10px 0;line-height:1.5">Sem registro de entrada e saída neste período. As passagens aparecem para veículos lançados na Oficina ao vivo.</div>`;
+  const porDia={};apos.forEach(a=>{const d=porDia[a.data]||(porDia[a.data]={h:0,serv:new Set(),mec:new Set()});d.h+=parseFloat(a.horas)||0;d.serv.add([a.evento,a.subsistema].filter(Boolean).join(', '));if(a.colaborador)d.mec.add(a.colaborador);});
+  const linhas=Object.keys(porDia).sort().map(k=>{const d=porDia[k],dt=dataLocal(k);
+    return `<tr><td style="white-space:nowrap">${p2(dt.getDate())}/${p2(dt.getMonth()+1)} ${DIAS_SEM[dt.getDay()]}</td><td style="text-align:right;font-weight:600;white-space:nowrap">${hNum(d.h)} h</td><td>${esc([...d.serv].join(' · '))}</td><td>${esc([...d.mec].join(', '))}</td></tr>`;}).join('');
+  html+=`<div class="dp-grid">
+    <div class="card" style="margin:0"><h3 style="font-size:15px;margin-bottom:2px">Dias na oficina ${mes?'em '+MESES_NOME[mes-1]:'em '+ano}</h3><div style="font-size:12px;color:var(--text2);margin-bottom:10px">Quanto mais escuro, mais horas no dia</div>${cal}${legenda}</div>
+    <div class="card" style="margin:0"><h3 style="font-size:15px;margin-bottom:6px">Passagens pela oficina</h3>${passHtml}</div>
+  </div>
+  <div class="tbl-wrap" style="margin-top:20px"><div class="tbl-head"><div><h3>Detalhe por dia</h3><p>${esc(placa)} · ${periodo}</p></div></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>Dia</th><th style="text-align:right">Horas</th><th>Serviços</th><th>Mecânicos</th></tr></thead>
+    <tbody>${linhas||'<tr><td class="td-empty" colspan="4">Nenhum apontamento no período</td></tr>'}</tbody></table></div></div>`;
+  el.innerHTML=html;
 }
 
 // ══════════════════════════════════════
