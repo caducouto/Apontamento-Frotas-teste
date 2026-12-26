@@ -368,6 +368,7 @@ td .plate{font-size:13px;padding:1px 7px}
 .dp-leg{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:12px;color:var(--text2)}
 .dp-leg span{display:flex;align-items:center;gap:6px}.dp-leg i.dp-d{width:14px;height:14px;display:inline-block}
 .dp-pass{border-top:1px solid var(--border);padding:10px 0}
+.d-placa-row{cursor:pointer}.d-placa-row:hover td{background:var(--brand-l)}
 @media(max-width:768px){
   .stats{grid-template-columns:1fr 1fr}.charts-grid{grid-template-columns:1fr}
   .sidebar{width:48px}.sb-btn span:last-child{display:none}
@@ -812,6 +813,15 @@ td .plate{font-size:13px;padding:1px 7px}
             <tbody id="d-func-tbody"><tr><td class="td-empty" colspan="5">Clique em Filtrar</td></tr></tbody>
           </table></div>
         </div>
+        <div class="tbl-wrap" style="margin-bottom:20px">
+          <div class="tbl-head"><div><h3>Horas por Placa</h3><p>Clique numa placa para ver os dias dela na oficina</p></div>
+            <input type="text" id="d-placa-busca" placeholder="Procurar placa" style="width:170px" oninput="this.value=this.value.toUpperCase();desenharPlacasDash()" /></div>
+          <div style="overflow-x:auto"><table>
+            <thead><tr><th>Placa</th><th style="text-align:center">Apontamentos</th><th style="text-align:center">Dias na oficina</th><th style="text-align:right">Horas</th><th style="text-align:right">Último dia</th></tr></thead>
+            <tbody id="d-placa-tbody"><tr><td class="td-empty" colspan="5">Clique em Filtrar</td></tr></tbody>
+          </table></div>
+          <div id="d-placa-mais" style="padding:10px 20px;border-top:1px solid var(--border)" class="hidden"></div>
+        </div>
         <div class="charts-grid">
           <div class="chart-card"><h3>Horas por Placa</h3><p>Top 10</p><div class="chart-wrap"><canvas id="ch-placa"></canvas></div></div>
           <div class="chart-card"><h3>Horas por Evento</h3><p>Distribuição</p><div class="chart-wrap"><canvas id="ch-evento"></canvas></div></div>
@@ -913,7 +923,7 @@ td .plate{font-size:13px;padding:1px 7px}
 // ══════════════════════════════════════
 //  VERSÃO DO APP
 // ══════════════════════════════════════
-const APP_VERSION = '1.4.1'; // ← atualize este número a cada deploy
+const APP_VERSION = '1.4.2'; // ← atualize este número a cada deploy
 
 // ══════════════════════════════════════
 //  CONFIGURAÇÃO — único Supabase
@@ -1711,6 +1721,7 @@ async function renderDash() {
     const esp=hEsp(colab?.turno,mes,ano);const ok=esp?val.horas>=esp*0.95:null;
     return`<tr><td><strong>${nome}</strong><div style="font-size:11px;color:var(--text2)">${colab?.funcao||'—'}</div></td><td style="text-align:center">${val.apo}</td><td style="text-align:right;font-weight:600;color:var(--teal)">${val.horas.toFixed(2)}h</td><td style="text-align:right;color:var(--text2)">${esp?esp+'h':'—'}</td><td style="text-align:center">${ok===null?'—':ok?'<span class="badge b-pre">✔ OK</span>':'<span class="badge b-cor">A cumprir</span>'}</td></tr>`;
   }).join('')||'<tr><td class="td-empty" colspan="5">Sem dados</td></tr>';
+  montarPlacasDash(data);
   mkChart('ch-placa','bar',agrp(data,'placa',10),'#1d4568');
   mkChart('ch-evento','doughnut',agrp(data,'evento',12),null);
   mkChart('ch-sub','bar',agrp(data,'subsistema',10),'#3b82f6',true);
@@ -2367,6 +2378,33 @@ function refreshPatioViews(){
     if(visivel('lider-screen')){if(visivel('lider-conf'))renderConf();else renderLider();}
     if(visivel('admin-screen')&&visivel('atab-patio'))renderPatioAdmin();
   },250);
+}
+
+
+// ── Dashboard: tabela de horas por placa ──
+let _dashPlacas=[],_dashPlacasTodas=false;
+function montarPlacasDash(data){
+  const m={};
+  data.forEach(a=>{if(!a.placa)return;const p=m[a.placa]||(m[a.placa]={placa:a.placa,apo:0,horas:0,dias:new Set(),ult:''});
+    p.apo++;p.horas+=parseFloat(a.horas)||0;p.dias.add(a.data);if(a.data>p.ult)p.ult=a.data;});
+  _dashPlacas=Object.values(m).sort((a,b)=>b.horas-a.horas);_dashPlacasTodas=false;
+  desenharPlacasDash();
+}
+function desenharPlacasDash(){
+  const tb=document.getElementById('d-placa-tbody'),mais=document.getElementById('d-placa-mais');if(!tb)return;
+  const f=(document.getElementById('d-placa-busca').value||'').trim();
+  const lista=f?_dashPlacas.filter(p=>p.placa.includes(f)):_dashPlacas;
+  const LIM=15,vis=(_dashPlacasTodas||f)?lista:lista.slice(0,LIM);
+  tb.innerHTML=vis.map(p=>`<tr class="d-placa-row" tabindex="0" onclick="abrirPlacaDash('${esc(p.placa)}')" onkeydown="if(event.key==='Enter')abrirPlacaDash('${esc(p.placa)}')"><td><span class="plate">${esc(p.placa)}</span></td><td style="text-align:center">${p.apo}</td><td style="text-align:center">${p.dias.size}</td><td style="text-align:right;font-weight:600">${(Math.round(p.horas*10)/10).toFixed(1).replace('.',',')} h</td><td style="text-align:right">${fmtD(p.ult)}</td></tr>`).join('')||
+    `<tr><td class="td-empty" colspan="5">${f?'Nenhuma placa encontrada':'Sem dados'}</td></tr>`;
+  if(!f&&lista.length>LIM){
+    mais.classList.remove('hidden');
+    mais.innerHTML=`<button class="btn btn-g btn-s" onclick="_dashPlacasTodas=!_dashPlacasTodas;desenharPlacasDash()">${_dashPlacasTodas?'Mostrar só as 15 primeiras':'Ver todas as '+lista.length+' placas'}</button>`;
+  }else mais.classList.add('hidden');
+}
+function abrirPlacaDash(placa){
+  acClear('placa','d');document.getElementById('d-placa-v').value=placa;acTag('placa',placa,'d');
+  renderDash();window.scrollTo({top:0,behavior:'smooth'});
 }
 
 // ── Dashboard por placa ──
