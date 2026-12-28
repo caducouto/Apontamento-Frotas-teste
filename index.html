@@ -378,7 +378,7 @@ td .plate{font-size:13px;padding:1px 7px}
 .unid-sel{width:auto;min-height:32px;padding:4px 30px 4px 10px;font-size:13px;font-weight:500;border-radius:4px}
 .unid-sel.hidden{display:none}
 .b-sup{background:#e8eef4;color:#1d4568}
-.ro .pt-act,.ro #patio-dif button,.ro [onclick^="delApo"],.ro .btn-i[title="Excluir"]{display:none!important}
+.ro [onclick^="delApo"],.ro .btn-i[title="Excluir"]{display:none!important}
 @media(max-width:768px){
   .stats{grid-template-columns:1fr 1fr}.charts-grid{grid-template-columns:1fr}
   .sidebar{width:48px}.sb-btn span:last-child{display:none}
@@ -523,6 +523,7 @@ td .plate{font-size:13px;padding:1px 7px}
     </div>
     <div class="nav-r">
       <span class="nav-user" id="lider-nome"></span>
+      <button class="btn btn-g btn-s hidden" id="lider-voltar" onclick="showAdmin()">Voltar ao painel</button>
       <button class="btn btn-g btn-s" onclick="logout()">Sair</button>
     </div>
   </nav>
@@ -643,7 +644,7 @@ td .plate{font-size:13px;padding:1px 7px}
       <div class="unit-pill" id="admin-pill"></div>
       <select id="admin-unid" class="unid-sel hidden" aria-label="Unidade" onchange="trocarUnidadeAdmin(this.value)"></select>
       <span id="badge-geral" class="hidden"><span class="badge b-geral">Admin Geral</span></span>
-      <span id="badge-sup" class="hidden"><span class="badge b-sup">Supervisor · só leitura</span></span>
+      <span id="badge-sup" class="hidden"><span class="badge b-sup">Supervisor</span></span>
     </div>
     <div class="nav-r">
       <span class="nav-user" id="admin-nome"></span>
@@ -734,6 +735,7 @@ td .plate{font-size:13px;padding:1px 7px}
       <div id="atab-patio" class="atab hidden">
         <div class="page-title">Oficina ao vivo <span class="rt-dot" title="Tempo real"></span></div>
         <div class="page-sub">O que está dentro da oficina agora e a fila do pátio esperando para entrar. Atualiza sozinho quando o líder ou um mecânico muda algo.</div>
+        <div id="sup-patio" class="hidden" style="margin:0 0 16px"><button class="btn btn-p" onclick="showLider()">Lançar no pátio e conferir</button></div>
         <div id="patio-stats" class="stats"></div>
         <div id="patio-cols" class="pt-cols"></div>
         <div class="tbl-wrap" id="patio-dif"></div>
@@ -993,7 +995,7 @@ td .plate{font-size:13px;padding:1px 7px}
 // ══════════════════════════════════════
 //  VERSÃO DO APP
 // ══════════════════════════════════════
-const APP_VERSION = '1.8.0'; // ← atualize este número a cada deploy
+const APP_VERSION = '1.8.1'; // ← atualize este número a cada deploy
 
 // ══════════════════════════════════════
 //  CONFIGURAÇÃO — único Supabase
@@ -1499,7 +1501,7 @@ async function showAdmin() {
   const sup=user.tipo==='supervisor';
   document.body.classList.toggle('ro',sup);
   ['tbtn-borracharia','sep-cadastros','tbtn-colaboradores','tbtn-placas','tbtn-eventos','tbtn-subsistemas','tbtn-tipos','tbtn-alertas','btn-trocar-senha'].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.toggle('hidden',sup);});
-  if(sup){show('badge-sup');}else hide('badge-sup');
+  if(sup){show('badge-sup');show('sup-patio');}else{hide('badge-sup');hide('sup-patio');}
   await atualizarStats();
   popularColabList();
   iniciarRealtime();
@@ -2404,6 +2406,7 @@ async function renderPatioMec(){
 // ── líder ──
 async function showLider(){
   hideAll();show('lider-screen');show('lider-main');hide('lider-conf');
+  document.getElementById('lider-voltar').classList.toggle('hidden',!(user&&user.tipo==='supervisor'));
   const u=UNIDADES[unitId];
   document.getElementById('lider-pill').textContent=u.nome+' — '+u.estado;
   document.getElementById('lider-nome').textContent=user.nome;
