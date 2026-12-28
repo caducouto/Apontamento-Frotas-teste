@@ -375,6 +375,8 @@ td .plate{font-size:13px;padding:1px 7px}
 .pt-cols{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .fila-faixa{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--yellow-l);border:1px solid #ecd9ae;color:#5c3d00;border-radius:var(--rl);padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.45}
 .fila-faixa.hidden{display:none}
+.unid-sel{width:auto;min-height:32px;padding:4px 30px 4px 10px;font-size:13px;font-weight:500;border-radius:4px}
+.unid-sel.hidden{display:none}
 @media(max-width:768px){
   .stats{grid-template-columns:1fr 1fr}.charts-grid{grid-template-columns:1fr}
   .sidebar{width:48px}.sb-btn span:last-child{display:none}
@@ -637,6 +639,7 @@ td .plate{font-size:13px;padding:1px 7px}
     <div style="display:flex;align-items:center;gap:10px">
       <div class="brand">Apontamento<span>Frotas</span></div>
       <div class="unit-pill" id="admin-pill"></div>
+      <select id="admin-unid" class="unid-sel hidden" aria-label="Unidade" onchange="trocarUnidadeAdmin(this.value)"><option value="primavera">Primavera do Leste — MT</option><option value="itanhandu">Itanhandu — MG</option><option value="campanha">Campanha — MG</option></select>
       <span id="badge-geral" class="hidden"><span class="badge b-geral">Admin Geral</span></span>
     </div>
     <div class="nav-r">
@@ -987,7 +990,7 @@ td .plate{font-size:13px;padding:1px 7px}
 // ══════════════════════════════════════
 //  VERSÃO DO APP
 // ══════════════════════════════════════
-const APP_VERSION = '1.7.0'; // ← atualize este número a cada deploy
+const APP_VERSION = '1.7.1'; // ← atualize este número a cada deploy
 
 // ══════════════════════════════════════
 //  CONFIGURAÇÃO — único Supabase
@@ -1463,6 +1466,11 @@ async function showHistBor() {
 // ══════════════════════════════════════
 async function showAdmin() {
   hideAll();show('admin-screen');
+  if(user.tipo==='admin-geral'){
+    let ult=null;try{ult=localStorage.getItem('af_unid_geral');}catch(e){}
+    if(ult&&UNIDADES[ult]&&ult!==unitId){unitId=ult;await carregarCache();}
+    document.getElementById('admin-unid').value=unitId;show('admin-unid');hide('admin-pill');
+  }else{hide('admin-unid');show('admin-pill');}
   const u=UNIDADES[unitId];
   document.getElementById('admin-pill').textContent=u.nome+' — '+u.estado;
   document.getElementById('admin-nome').textContent=user.nome;
@@ -1473,6 +1481,20 @@ async function showAdmin() {
   iniciarRealtime();
   iniciarRtPatio();
   showTab('apontamentos');
+}
+
+// Admin Geral troca de unidade sem sair
+async function trocarUnidadeAdmin(id){
+  if(!UNIDADES[id]||user.tipo!=='admin-geral')return;
+  unitId=id;try{localStorage.setItem('af_unid_geral',id);}catch(e){}
+  document.getElementById('admin-pill').textContent=UNIDADES[id].nome+' — '+UNIDADES[id].estado;
+  const aba=document.querySelector('#admin-screen .atab:not(.hidden)');
+  await carregarCache();
+  await atualizarStats();
+  popularColabList();
+  iniciarRealtime();iniciarRtPatio();
+  showTab(aba?aba.id.replace('atab-',''):'apontamentos');
+  toast('Mostrando '+UNIDADES[id].nome,'ok');
 }
 
 async function atualizarStats() {
