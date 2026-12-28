@@ -373,6 +373,8 @@ td .plate{font-size:13px;padding:1px 7px}
 .disp-leg{display:flex;gap:12px;font-size:12px;color:var(--text2)}.disp-leg span{display:flex;align-items:center;gap:6px}.disp-leg i{width:12px;height:12px;border-radius:2px;display:inline-block}
 .pt-item.st-W{box-shadow:inset 3px 0 0 #d99a2b}
 .pt-cols{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.fila-faixa{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--yellow-l);border:1px solid #ecd9ae;color:#5c3d00;border-radius:var(--rl);padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.45}
+.fila-faixa.hidden{display:none}
 @media(max-width:768px){
   .stats{grid-template-columns:1fr 1fr}.charts-grid{grid-template-columns:1fr}
   .sidebar{width:48px}.sb-btn span:last-child{display:none}
@@ -438,6 +440,7 @@ td .plate{font-size:13px;padding:1px 7px}
     </div>
   </nav>
   <div style="max-width:600px;margin:0 auto;padding:24px 16px">
+    <div class="fila-faixa hidden"></div>
     <div id="patio-mec"></div>
     <div class="card" id="apo-card">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
@@ -574,6 +577,7 @@ td .plate{font-size:13px;padding:1px 7px}
     </div>
   </nav>
   <div style="max-width:660px;margin:0 auto;padding:24px 16px">
+    <div class="fila-faixa hidden"></div>
     <div class="card">
       <div style="font-family:var(--fh);font-size:16px;font-weight:700;margin-bottom:4px">Ordem de Serviço — Borracharia</div>
       <div id="bor-bv" style="color:var(--text2);font-size:12px;margin-bottom:20px"></div>
@@ -963,6 +967,11 @@ td .plate{font-size:13px;padding:1px 7px}
           </div>
         </div>
         <div id="admins-list"></div>
+        <div class="tbl-wrap" style="margin-top:20px">
+          <div class="tbl-head"><div><h3>Erros do app</h3><p>Erros que apareceram para alguém, em qualquer unidade. Os mais recentes primeiro.</p></div>
+            <button class="btn btn-g btn-s" onclick="verErrosApp()">Ver erros</button></div>
+          <div id="erros-lista"><div style="padding:16px;color:var(--text2);font-size:13px">Clique em Ver erros</div></div>
+        </div>
       </div>
 
     </main>
@@ -978,7 +987,7 @@ td .plate{font-size:13px;padding:1px 7px}
 // ══════════════════════════════════════
 //  VERSÃO DO APP
 // ══════════════════════════════════════
-const APP_VERSION = '1.6.0'; // ← atualize este número a cada deploy
+const APP_VERSION = '1.7.0'; // ← atualize este número a cada deploy
 
 // ══════════════════════════════════════
 //  CONFIGURAÇÃO — único Supabase
@@ -1208,6 +1217,7 @@ function hideErr(){document.getElementById('login-erro').classList.add('hidden')
 //  MECÂNICO
 // ══════════════════════════════════════
 function showMec() {
+  setTimeout(()=>filaEnviar(),500);
   hideAll(); show('mec-screen');
   const u=UNIDADES[unitId];
   document.getElementById('mec-pill').textContent=u.nome+' — '+u.estado;
@@ -1256,8 +1266,18 @@ async function regApo() {
   }catch(e){error=e;}
   // 23505/409 = o 1º envio já tinha chegado e só a resposta se perdeu: o registro existe
   if(error&&(error.code==='23505'||/duplicate key/i.test(error.message||''))){apoData={id:row.id};error=null;}
+  if(error&&ehErroRede(error)){
+    try{
+      await guardarParaDepois('apontamentos',row,_fotosApo);
+      toast('Sem internet: apontamento guardado no celular','ok');
+      msg('apo-msg','Sem internet agora. O apontamento ficou guardado no celular e será enviado sozinho quando a conexão voltar.','ok');
+      limparApo();limparFotos();btn.disabled=false;btn.textContent='Registrar Apontamento';
+      return;
+    }catch(e){logErro('Fila: não guardou o apontamento',String(e));}
+  }
   if(error){
     console.error('Erro ao salvar apontamento:',error);
+    logErro('Erro ao salvar apontamento: '+erroAmigavel(error));
     btn.disabled=false;btn.textContent='Registrar Apontamento';
     msg('apo-msg','Erro ao salvar: '+erroAmigavel(error),'err');
     toast('Não foi possível salvar. Tente novamente.','err');
@@ -1377,6 +1397,7 @@ async function salvarEdicao(id) {
 //  BORRACHEIRO
 // ══════════════════════════════════════
 function showBor() {
+  setTimeout(()=>filaEnviar(),500);
   hideAll();show('bor-screen');
   const u=UNIDADES[unitId];
   document.getElementById('bor-pill').textContent=u.nome+' — '+u.estado;
@@ -1401,8 +1422,19 @@ async function regBor() {
   let error=null;
   try{error=(await sb.from('borracharia').insert(row)).error;}catch(e){error=e;}
   if(error&&(error.code==='23505'||/duplicate key/i.test(error.message||'')))error=null;
+  if(error&&ehErroRede(error)){
+    try{
+      await guardarParaDepois('borracharia',row,[]);
+      toast('Sem internet: serviço guardado no celular','ok');
+      msg('bor-msg','Sem internet agora. O serviço ficou guardado no celular e será enviado sozinho quando a conexão voltar.','ok');
+      ['bor-km','bor-pneu','bor-obs','bor-serv','bor-eixo','bor-pos'].forEach(id=>setV(id,''));
+      acClear('placa','bor');btn.disabled=false;btn.textContent='Registrar Serviço';
+      return;
+    }catch(e){logErro('Fila: não guardou a borracharia',String(e));}
+  }
   if(error){
     console.error('Erro ao salvar borracharia:',error);
+    logErro('Erro ao salvar borracharia: '+erroAmigavel(error));
     btn.disabled=false;btn.textContent='Registrar Serviço';
     msg('bor-msg','Erro ao salvar: '+erroAmigavel(error),'err');
     toast('Não foi possível salvar. Tente novamente.','err');
@@ -2652,6 +2684,116 @@ async function renderDashPlaca(placa,mes,ano){
 }
 
 // ══════════════════════════════════════
+//  SEM INTERNET: fila de envio no celular
+// ══════════════════════════════════════
+let _filaDb=null,_filaEnviando=false;
+function filaAbrir(){
+  if(_filaDb)return Promise.resolve(_filaDb);
+  return new Promise((res,rej)=>{
+    try{
+      const r=indexedDB.open('af-fila',1);
+      r.onupgradeneeded=()=>{r.result.createObjectStore('itens',{keyPath:'id'});};
+      r.onsuccess=()=>{_filaDb=r.result;res(_filaDb);};
+      r.onerror=()=>rej(r.error);
+    }catch(e){rej(e);}
+  });
+}
+async function filaOp(modo,fn){const db=await filaAbrir();return new Promise((res,rej)=>{const tx=db.transaction('itens',modo);const st=tx.objectStore('itens');const r=fn(st);tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error);});}
+const filaGuardar=item=>filaOp('readwrite',st=>st.put(item));
+const filaRemover=id=>filaOp('readwrite',st=>st.delete(id));
+const filaTodos=()=>filaOp('readonly',st=>st.getAll()).then(x=>x||[]).catch(()=>[]);
+function ehErroRede(err){
+  const m=String((err&&err.message)||err||'');
+  return !navigator.onLine||/load failed|failed to fetch|networkerror|network request failed|timeout|aborted/i.test(m);
+}
+async function guardarParaDepois(tabela,row,fotos){
+  await filaGuardar({id:row.id,tabela,row,fotos:(fotos||[]).map(f=>({blob:f.file,name:f.file.name||'foto.jpg'})),criado:new Date().toISOString(),erro:null});
+  atualizarFaixaFila();
+}
+async function filaEnviar(manual){
+  if(_filaEnviando)return;
+  _filaEnviando=true;
+  const itens=await filaTodos();
+  if(!itens.length||(!navigator.onLine&&!manual)){_filaEnviando=false;atualizarFaixaFila();return;}
+  atualizarFaixaFila();
+  let enviados=0,semRede=false;
+  for(const it of itens.sort((a,b)=>a.criado<b.criado?-1:1)){
+    let error=null;
+    try{error=(await sb.from(it.tabela).insert(it.row)).error;}catch(e){error=e;}
+    if(error&&(error.code==='23505'||/duplicate key/i.test(error.message||'')))error=null;
+    if(error){
+      if(ehErroRede(error)){semRede=true;break;}
+      it.erro=erroAmigavel(error);await filaGuardar(it);logErro('Fila: envio recusado ('+it.tabela+')',it.erro);continue;
+    }
+    if(it.fotos&&it.fotos.length){
+      const urls=[];
+      for(let i=0;i<it.fotos.length;i++){
+        const f=it.fotos[i],ext=(f.name.split('.').pop()||'jpg');
+        const path=`${it.row.unidade}/${it.row.id}/foto_${i+1}.${ext}`;
+        try{
+          const{error:e2}=await sb.storage.from('fotos-apontamentos').upload(path,f.blob,{upsert:false});
+          if(!e2||/exist|duplicate/i.test(e2.message||''))urls.push(sb.storage.from('fotos-apontamentos').getPublicUrl(path).data.publicUrl);
+        }catch(e){}
+      }
+      if(urls.length){try{await sb.from(it.tabela).update({fotos:urls}).eq('id',it.row.id);}catch(e){}}
+    }
+    await filaRemover(it.id);enviados++;
+  }
+  _filaEnviando=false;
+  if(enviados)toast(enviados+(enviados===1?' registro guardado foi enviado':' registros guardados foram enviados'),'ok');
+  else if(manual&&semRede)toast('Ainda sem internet. Tentamos de novo sozinhos.','err');
+  atualizarFaixaFila();
+}
+async function atualizarFaixaFila(){
+  const itens=await filaTodos();
+  const comErro=itens.filter(i=>i.erro);
+  document.querySelectorAll('.fila-faixa').forEach(el=>{
+    if(!itens.length){el.classList.add('hidden');el.innerHTML='';return;}
+    el.classList.remove('hidden');
+    const n=itens.length;
+    el.innerHTML=`<div><strong>${n} ${n===1?'registro guardado':'registros guardados'} no celular</strong>, aguardando envio.
+      ${_filaEnviando?'Enviando agora...':'Eles vão sozinhos quando a internet voltar. Não saia da conta antes disso.'}
+      ${comErro.length?`<div style="margin-top:4px;color:#9c1f18">${comErro.length} não ${comErro.length===1?'foi aceito':'foram aceitos'} pelo sistema: ${esc(comErro[0].erro)}. Avise o admin.</div>`:''}</div>
+      <button class="btn btn-g btn-s" onclick="filaEnviar(true)" ${_filaEnviando?'disabled':''}>Enviar agora</button>`;
+  });
+}
+addEventListener('online',()=>filaEnviar());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)filaEnviar();});
+setInterval(()=>filaEnviar(),30000);
+
+// ══════════════════════════════════════
+//  REGISTRO DE ERROS
+// ══════════════════════════════════════
+const _errosVistos=new Set();let _errosEnviados=0;
+function telaAtual(){
+  const s=['login-screen','mec-screen','hist-screen','bor-screen','histbor-screen','lider-screen','admin-screen'].find(visivel)||'?';
+  if(s==='admin-screen'){const t=document.querySelector('.atab:not(.hidden)');return 'admin/'+(t?t.id.replace('atab-',''):'?');}
+  return s.replace('-screen','');
+}
+function logErro(mensagem,detalhe){
+  try{
+    mensagem=String(mensagem||'').slice(0,1000);
+    const chave=mensagem+'|'+telaAtual();
+    if(!mensagem||_errosVistos.has(chave)||_errosEnviados>=30)return;
+    _errosVistos.add(chave);_errosEnviados++;
+    if(!navigator.onLine)return;
+    sb.from('erros_app').insert({unidade:typeof unitId!=='undefined'?unitId:null,usuario:user?user.nome:null,tela:telaAtual(),mensagem,
+      detalhe:detalhe?String(detalhe).slice(0,4000):null,versao:APP_VERSION,aparelho:navigator.userAgent.slice(0,300),online:navigator.onLine}).then(()=>{},()=>{});
+  }catch(e){}
+}
+addEventListener('error',e=>logErro(e.message||'Erro',(e.filename||'')+':'+(e.lineno||'')+' '+(e.error&&e.error.stack||'')));
+addEventListener('unhandledrejection',e=>{const r=e.reason;logErro('Promessa sem tratamento: '+((r&&r.message)||r),r&&r.stack);});
+async function verErrosApp(){
+  const el=document.getElementById('erros-lista');el.innerHTML='<div class="td-empty" style="padding:16px;color:var(--text2)">Carregando...</div>';
+  const{data,error}=await sb.rpc('erros_listar',{p_limite:100});
+  if(error){el.innerHTML='<div style="padding:16px;color:var(--text2)">Não foi possível carregar: '+esc(erroAmigavel(error))+'</div>';return;}
+  if(!data||!data.length){el.innerHTML='<div style="padding:16px;color:var(--text2)">Nenhum erro registrado.</div>';return;}
+  el.innerHTML=`<div style="overflow-x:auto"><table><thead><tr><th>Quando</th><th>Quem</th><th>Tela</th><th>Erro</th><th>Versão</th></tr></thead><tbody>`+
+    data.map(r=>`<tr><td style="white-space:nowrap">${fmtDH(r.em)}</td><td>${esc(r.usuario||'—')}${r.unidade?'<div style="font-size:11px;color:var(--text2)">'+esc(r.unidade)+'</div>':''}</td><td>${esc(r.tela||'')}</td><td>${esc(r.mensagem)}${r.online===false?' <span class="chip" style="background:#fbf1de;color:#7a4d00">sem internet</span>':''}<div style="font-size:11px;color:var(--text2)">${esc((r.aparelho||'').replace(/Mozilla\/5\.0 \(([^)]*)\).*/,'$1').slice(0,80))}</div></td><td>${esc(r.versao||'')}</td></tr>`).join('')+
+    `</tbody></table></div>`;
+}
+
+// ══════════════════════════════════════
 //  UTILS
 // ══════════════════════════════════════
 function hoje(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -2688,6 +2830,7 @@ function show(id){document.getElementById(id)?.classList.remove('hidden');}
 function hide(id){document.getElementById(id)?.classList.add('hidden');}
 function hideAll(){['login-screen','mec-screen','hist-screen','bor-screen','histbor-screen','lider-screen','admin-screen'].forEach(hide);}
 function logout(){
+  if(document.querySelector('.fila-faixa:not(.hidden)')&&!confirm('Ainda há registros guardados no celular esperando internet. Eles continuam guardados e serão enviados no próximo login neste aparelho. Sair mesmo assim?'))return;
   if(!confirm('Deseja sair?'))return;
   sairAgora();
 }
@@ -2707,6 +2850,7 @@ function msg(id,texto,type){
   setTimeout(()=>{if(el)el.innerHTML='';},8000);
 }
 function toast(texto,type=''){
+  if(type==='err')logErro('Aviso de erro: '+texto);
   const c=document.getElementById('toast-cnt');const el=document.createElement('div');
   el.className='toast'+(type?' '+type:'');el.textContent=texto;c.appendChild(el);
   setTimeout(()=>el.remove(),3500);

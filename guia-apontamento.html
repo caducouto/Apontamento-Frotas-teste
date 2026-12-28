@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guia de uso — Apontamento Frotas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1b2330;--text2:#576273;--border:#dde1e7;--surface2:#f0f2f5;--brand:#1d4568;--brand-l:#e8eef4;--amber:#7a4d00;--amber-l:#fbf1de;--green:#25643f;--green-l:#e7f2ec}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'IBM Plex Sans',system-ui,sans-serif;color:var(--ink);background:#e9ecef;font-size:13px;line-height:1.5}
+.page{width:210mm;min-height:297mm;margin:16px auto;background:#fff;padding:16mm 15mm 14mm;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;border-bottom:2px solid var(--brand);padding-bottom:10px;margin-bottom:14px}
+.logo{width:34px;height:34px;border-radius:6px;background:var(--brand);color:#fff;font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+header h1{font-size:20px;font-weight:600;line-height:1.15}
+header p{font-size:12px;color:var(--text2)}
+header .quem{margin-left:auto;text-align:right;font-size:12px;color:var(--text2)}
+header .quem b{display:block;font-size:15px;color:var(--brand);font-weight:600}
+h2{font-size:14px;font-weight:600;margin:14px 0 6px;color:var(--brand)}
+p{margin-bottom:6px}
+ol.passos{list-style:none;counter-reset:p;margin:4px 0 8px}
+ol.passos li{counter-increment:p;position:relative;padding:0 0 7px 30px}
+ol.passos li::before{content:counter(p);position:absolute;left:0;top:0;width:21px;height:21px;border-radius:50%;background:var(--brand);color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center}
+ul{margin:2px 0 8px 18px}ul li{margin-bottom:3px}
+.btn{display:inline-block;border:1px solid #b8c0cb;border-radius:4px;padding:0 6px;font-size:12px;font-weight:500;background:#fff;white-space:nowrap}
+.btn.p{background:var(--brand);color:#fff;border-color:var(--brand)}
+.chip{display:inline-block;border-radius:4px;padding:0 6px;font-size:11.5px;font-weight:500;white-space:nowrap}
+.c-a{background:#eef0f3;color:#3d4857}.c-o{background:var(--brand-l);color:var(--brand)}.c-w{background:var(--amber-l);color:var(--amber)}.c-p{background:var(--green-l);color:var(--green)}.c-u{background:#fbeae8;color:#9c1f18}
+.nota{background:var(--surface2);border-radius:6px;padding:8px 11px;margin:8px 0;font-size:12.5px}
+.aviso{background:var(--amber-l);border:1px solid #ecd9ae;color:#5c3d00;border-radius:6px;padding:8px 11px;margin:8px 0;font-size:12.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fluxo{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0 10px;font-size:12px}
+.fluxo .seta{color:var(--text2)}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0 8px}
+td,th{border-top:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--text2);background:var(--surface2)}
+footer{margin-top:auto;padding-top:10px;border-top:1px solid var(--border);font-size:11px;color:var(--text2);display:flex;justify-content:space-between}
+.imprimir{position:fixed;right:16px;bottom:16px;background:var(--brand);color:#fff;border:none;border-radius:6px;padding:10px 16px;font:500 14px 'IBM Plex Sans',sans-serif;cursor:pointer}
+@media print{body{background:#fff}.page{margin:0;width:auto;min-height:auto;height:297mm;page-break-after:always;padding:12mm 13mm}.page:last-child{page-break-after:auto}.imprimir{display:none}}
+@page{size:A4;margin:0}
+@media (max-width:820px){.page{width:auto;min-height:auto;margin:0 0 12px;padding:18px 16px}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<button class="imprimir" onclick="window.print()">Imprimir</button>
+
+<!-- ═════════ MECÂNICO ═════════ -->
+<section class="page">
+  <header><div class="logo">AF</div><div><h1>Apontamento Frotas</h1><p>frotasapp.com.br</p></div><div class="quem">Guia do<b>Mecânico</b></div></header>
+
+  <h2>Entrar</h2>
+  <p>Abra <b>frotasapp.com.br</b> no celular, digite sua <b>matrícula</b> e toque em <span class="btn p">Entrar</span>. No celular dá para instalar o app na tela inicial pelo menu do navegador, em "Adicionar à tela inicial".</p>
+
+  <h2>Na oficina agora</h2>
+  <p>O topo da tela mostra, ao vivo, os veículos que estão dentro da oficina. Logo abaixo vem a <b>Fila do pátio</b>: o que o líder viu no pátio e está esperando para entrar.</p>
+  <div class="fluxo"><span class="chip c-a">No pátio</span><span class="seta">→</span><span class="chip c-o">Na oficina</span><span class="seta">⇄</span><span class="chip c-w">Aguardando peça</span><span class="seta">→</span><span class="chip c-p">Pronto</span></div>
+  <table>
+    <tr><th style="width:36%">Botão</th><th>Quando usar</th></tr>
+    <tr><td><span class="btn">Entrar na oficina e assumir</span></td><td>O veículo da fila entrou na oficina e você vai fazer o serviço.</td></tr>
+    <tr><td><span class="btn">Assumir</span></td><td>O veículo já está dentro, mas ninguém pegou ainda.</td></tr>
+    <tr><td><span class="btn">Aguardando peça</span></td><td>Parou porque falta peça. Diga qual peça; o número da SC e a previsão são opcionais.</td></tr>
+    <tr><td><span class="btn">Peça chegou</span></td><td>A peça chegou: o veículo volta para "Na oficina" com você.</td></tr>
+    <tr><td><span class="btn">Marcar pronto</span></td><td>Terminou o serviço. Quem dá a saída é o líder.</td></tr>
+    <tr><td><span class="btn p">Apontar</span></td><td>Abre o apontamento já com a placa e o que precisa ser feito.</td></tr>
+  </table>
+  <p>Veículo urgente aparece com a etiqueta <span class="chip c-u">Urgente</span> e fica no topo da lista.</p>
+
+  <h2>Registrar um apontamento</h2>
+  <ol class="passos">
+    <li>Confira a <b>data</b>: já vem com hoje. Não dá para registrar datas ou horas no futuro.</li>
+    <li>Preencha <b>tipo, placa, hora inicial, hora final, evento e subsistema</b>. Nos campos de busca, digite o começo e toque no item da lista.</li>
+    <li>Serviço que passou da meia-noite (por exemplo, das 22:00 às 01:30) pode ser registrado normalmente.</li>
+    <li>Em corretiva ou mau uso, coloque até <b>3 fotos</b>.</li>
+    <li>Toque em <span class="btn p">Registrar Apontamento</span> e espere a confirmação.</li>
+  </ol>
+  <p>Veículo que <b>não está na lista</b> da oficina? Registre o apontamento do mesmo jeito.</p>
+
+  <div class="grid2">
+    <div>
+      <h2>Sem internet</h2>
+      <p>Se a internet cair na hora de registrar, o apontamento <b>fica guardado no celular</b>, com fotos, e aparece uma faixa amarela "aguardando envio". Ele vai sozinho quando a conexão voltar.</p>
+      <div class="aviso">Não saia da conta nem limpe os dados do navegador enquanto a faixa amarela estiver aparecendo. Para entrar no app é preciso internet.</div>
+    </div>
+    <div>
+      <h2>Passagem de turno</h2>
+      <p>No fim do último turno, toque em <span class="btn">Passagem de turno</span>. Marque os veículos que ficam na oficina para o outro dia e deixe um recado para quem chega. Dá para adicionar um veículo que não estava na lista.</p>
+      <p>Para conferir seus registros, use <span class="btn">Histórico</span> no topo.</p>
+    </div>
+  </div>
+  <footer><span>Grupo Mantiqueira · Apontamento Frotas</span><span>Mecânico · página 1</span></footer>
+</section>
+
+<!-- ═════════ LÍDER DE PÁTIO ═════════ -->
+<section class="page">
+  <header><div class="logo">AF</div><div><h1>Apontamento Frotas</h1><p>frotasapp.com.br</p></div><div class="quem">Guia do<b>Líder de pátio</b></div></header>
+
+  <p>Você entra com a sua <b>matrícula</b>, como os mecânicos, e cai direto na tela do pátio. Tudo o que você lança aparece na hora para os mecânicos e para o admin.</p>
+
+  <h2>Veículo chegou no pátio</h2>
+  <ol class="passos">
+    <li>Em <b>Veículo entrou no pátio</b>, busque a <b>placa</b>.</li>
+    <li>Escreva <b>o que precisa ser feito</b>.</li>
+    <li>Escolha a prioridade: <span class="btn">Normal</span> ou <span class="btn">Urgente</span>. Se quiser, indique um mecânico.</li>
+    <li>Toque em <span class="btn p">Adicionar ao pátio</span>. O veículo entra na <b>Fila do pátio</b>.</li>
+  </ol>
+  <p>A mesma placa não entra duas vezes: se ela já está na fila ou na oficina, o app avisa.</p>
+
+  <h2>Veículo entrou na oficina</h2>
+  <p>Na sua lista, o veículo da fila tem o botão <span class="btn p">Entrar na oficina</span>. O mecânico também pode fazer isso ao assumir. A partir daí, o tempo começa a contar como tempo na oficina.</p>
+  <table>
+    <tr><th style="width:30%">Botão</th><th>O que faz</th></tr>
+    <tr><td><span class="btn">Editar</span></td><td>Muda a descrição, a prioridade, o mecânico ou onde o veículo está.</td></tr>
+    <tr><td><span class="btn">Aguardando peça</span></td><td>Marca que parou por falta de peça (peça, SC e previsão).</td></tr>
+    <tr><td><span class="btn">Peça chegou</span></td><td>Devolve o veículo para o serviço.</td></tr>
+    <tr><td><span class="btn">Saiu</span></td><td>O veículo foi embora. Ele sai da lista e fica no histórico.</td></tr>
+  </table>
+
+  <h2>Conferência diária</h2>
+  <ol class="passos">
+    <li>Toque em <span class="btn p">Conferir agora</span> e ande pelo pátio e pela oficina.</li>
+    <li>Em cada veículo da lista, toque em <span class="btn">Está aqui</span> ou <span class="btn">Não está</span>.</li>
+    <li>Viu um veículo que <b>não está na lista</b>? Use <span class="btn">Adicionar veículo</span>: ele entra já confirmado.</li>
+    <li>No fim, toque em <span class="btn p">Finalizar conferência</span>.</li>
+  </ol>
+  <div class="nota">O que não bater (veículo na lista que você não encontrou, ou veículo encontrado fora da lista) aparece para o admin como diferença, para ele resolver.</div>
+  <footer><span>Grupo Mantiqueira · Apontamento Frotas</span><span>Líder de pátio · página 2</span></footer>
+</section>
+
+<!-- ═════════ BORRACHEIRO ═════════ -->
+<section class="page">
+  <header><div class="logo">AF</div><div><h1>Apontamento Frotas</h1><p>frotasapp.com.br</p></div><div class="quem">Guia do<b>Borracheiro</b></div></header>
+
+  <p>Você entra com a sua <b>matrícula</b> e o app abre direto na <b>Ordem de Serviço da Borracharia</b>.</p>
+  <h2>Registrar um serviço de pneu</h2>
+  <ol class="passos">
+    <li>Confira a <b>data</b> e busque a <b>placa</b>. Informe o <b>km</b> do veículo, se souber.</li>
+    <li>Preencha a <b>hora inicial</b> e a <b>hora final</b> do atendimento.</li>
+    <li>Escolha o <b>serviço</b>: troca, montagem, calibragem, rodízio ou serviço geral.</li>
+    <li>Informe o <b>eixo</b> e a <b>posição</b> do pneu e, se tiver, o <b>código do pneu</b>.</li>
+    <li>Toque em <span class="btn p">Registrar Serviço</span> e espere a confirmação.</li>
+  </ol>
+  <h2>Sem internet</h2>
+  <p>Igual ao mecânico: se a internet cair, o serviço fica guardado no celular, com a faixa amarela "aguardando envio", e vai sozinho quando a conexão voltar. Não saia da conta enquanto a faixa estiver aparecendo.</p>
+  <p>Para conferir seus serviços, use <span class="btn">Histórico</span> no topo.</p>
+
+  <!-- ═════════ ADMIN (resumo) ═════════ -->
+  <header style="margin-top:22px"><div class="logo">AF</div><div><h1>Folha rápida do admin</h1><p>Entre com o seu nome e a sua senha</p></div><div class="quem">Guia do<b>Admin</b></div></header>
+  <table>
+    <tr><th style="width:30%">No menu</th><th>Para que serve</th></tr>
+    <tr><td><b>Oficina</b></td><td>Painel ao vivo em quatro colunas: Fila do pátio, Na oficina, Aguardando peça e Pronto para sair. Mostra também as diferenças da conferência do dia e o histórico de quem já saiu.</td></tr>
+    <tr><td><b>Apontamentos</b> e <b>Borracharia</b></td><td>Todos os registros, com filtro por mês, funcionário e placa. O admin pode excluir.</td></tr>
+    <tr><td><b>Dashboard</b></td><td>Visão geral das horas e gráficos do período.</td></tr>
+    <tr><td><b>Horas por funcionário</b></td><td>Horas de cada um, comparadas com o esperado do turno.</td></tr>
+    <tr><td><b>Horas por placa</b></td><td>Horas por veículo. Clique numa placa para ver o calendário dos dias na oficina, as passagens e o detalhe por dia.</td></tr>
+    <tr><td><b>Disponibilidade</b></td><td>Quanto tempo os veículos ficaram parados, quanto disso foi espera de peça e quem voltou em até 30 dias.</td></tr>
+    <tr><td><b>Exportar</b></td><td>Excel completo do período, por funcionário ou por placa.</td></tr>
+    <tr><td><b>Colaboradores, Placas, Eventos, Subsistemas, Tipos</b></td><td>Cadastros. O líder de pátio é cadastrado com a função "Líder de Pátio".</td></tr>
+  </table>
+  <ul>
+    <li><span class="btn">Trocar senha</span> no topo: troque a sua senha (mínimo de 6 caracteres). Depois de 5 senhas erradas seguidas, o login trava por 15 minutos.</li>
+    <li>A sessão de admin dura 12 horas; depois o app pede para entrar de novo.</li>
+    <li>Admin Geral: em <b>Admins</b> cadastra e remove admins das unidades e vê os <b>Erros do app</b> que apareceram para qualquer pessoa.</li>
+  </ul>
+  <footer><span>Grupo Mantiqueira · Apontamento Frotas</span><span>Borracheiro e admin · página 3</span></footer>
+</section>
+</body>
+</html>
