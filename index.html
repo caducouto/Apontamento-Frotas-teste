@@ -990,7 +990,7 @@ td .plate{font-size:13px;padding:1px 7px}
 // ══════════════════════════════════════
 //  VERSÃO DO APP
 // ══════════════════════════════════════
-const APP_VERSION = '1.7.3'; // ← atualize este número a cada deploy
+const APP_VERSION = '1.7.4'; // ← atualize este número a cada deploy
 
 // ══════════════════════════════════════
 //  CONFIGURAÇÃO — único Supabase
@@ -1171,7 +1171,9 @@ async function doLogin() {
   }
 
   // Colaborador em qualquer unidade
-  const colab = (colaborRes.data||[]).find(c=>String(c.matricula)===String(mat));
+  // a mesma matrícula pode existir em mais de uma unidade: usa a de uma unidade ativa
+  const achados = (colaborRes.data||[]).filter(c=>String(c.matricula)===String(mat));
+  const colab = achados.find(c=>unidadeAtiva(c.unidade)) || achados[0];
   hide('loading');
   if (!colab) return showErr('Matrícula não encontrada. Fale com o administrador.');
   if (!unidadeAtiva(colab.unidade)) return showErr('A unidade '+(UNIDADES[colab.unidade]?UNIDADES[colab.unidade].nome:colab.unidade)+' está desativada no momento. Fale com o administrador.');
