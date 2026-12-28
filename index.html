@@ -377,6 +377,8 @@ td .plate{font-size:13px;padding:1px 7px}
 .fila-faixa.hidden{display:none}
 .unid-sel{width:auto;min-height:32px;padding:4px 30px 4px 10px;font-size:13px;font-weight:500;border-radius:4px}
 .unid-sel.hidden{display:none}
+.b-sup{background:#e8eef4;color:#1d4568}
+.ro .pt-act,.ro #patio-dif button,.ro [onclick^="delApo"],.ro .btn-i[title="Excluir"]{display:none!important}
 @media(max-width:768px){
   .stats{grid-template-columns:1fr 1fr}.charts-grid{grid-template-columns:1fr}
   .sidebar{width:48px}.sb-btn span:last-child{display:none}
@@ -641,20 +643,21 @@ td .plate{font-size:13px;padding:1px 7px}
       <div class="unit-pill" id="admin-pill"></div>
       <select id="admin-unid" class="unid-sel hidden" aria-label="Unidade" onchange="trocarUnidadeAdmin(this.value)"></select>
       <span id="badge-geral" class="hidden"><span class="badge b-geral">Admin Geral</span></span>
+      <span id="badge-sup" class="hidden"><span class="badge b-sup">Supervisor · só leitura</span></span>
     </div>
     <div class="nav-r">
       <span class="nav-user" id="admin-nome"></span>
-      <button class="btn btn-g btn-s" onclick="abrirTrocaSenha()">Trocar senha</button>
+      <button class="btn btn-g btn-s" id="btn-trocar-senha" onclick="abrirTrocaSenha()">Trocar senha</button>
       <button class="btn btn-g btn-s" onclick="logout()">Sair</button>
     </div>
   </nav>
   <div class="admin-body">
     <aside class="sidebar">
-      <div class="sb-sep">Registros</div>
+      <div class="sb-sep" id="sep-registros">Registros</div>
       <button class="sb-btn active" onclick="showTab('apontamentos')" id="tbtn-apontamentos"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 12h6M9 16h4"/></svg></span><span>Apontamentos</span></button>
       <button class="sb-btn" onclick="showTab('borracharia')" id="tbtn-borracharia"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span><span>Borracharia</span></button>
       <button class="sb-btn" onclick="showTab('patio')" id="tbtn-patio"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></span><span>Oficina</span></button>
-      <div class="sb-sep">Cadastros</div>
+      <div class="sb-sep" id="sep-cadastros">Cadastros</div>
       <button class="sb-btn" onclick="showTab('colaboradores')" id="tbtn-colaboradores"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"/></svg></span><span>Colaboradores</span></button>
       <button class="sb-btn" onclick="showTab('placas')" id="tbtn-placas"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 11h4M7 14h2"/></svg></span><span>Placas</span></button>
       <button class="sb-btn" onclick="showTab('eventos')" id="tbtn-eventos"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11l-2 4 2 4H6"/></svg></span><span>Eventos</span></button>
@@ -752,7 +755,7 @@ td .plate{font-size:13px;padding:1px 7px}
             <div><label>Matrícula</label><input type="text" id="n-mat" placeholder="Ex: 1234" /></div>
             <div><label>Nome</label><input type="text" id="n-nome" placeholder="Nome completo" /></div>
             <div><label>Função</label>
-              <select id="n-func"><option value="">Sem função</option><option>Auxiliar de Mecânico</option><option>Mecânico</option><option>Mecânico 1</option><option>Mecânico 2</option><option>Mecânico 3</option><option>Eletricista</option><option>Borracheiro</option><option>Lavador</option><option>Líder de Pátio</option></select>
+              <select id="n-func"><option value="">Sem função</option><option>Auxiliar de Mecânico</option><option>Mecânico</option><option>Mecânico 1</option><option>Mecânico 2</option><option>Mecânico 3</option><option>Eletricista</option><option>Borracheiro</option><option>Lavador</option><option>Líder de Pátio</option><option>Supervisor</option></select>
             </div>
             <div><label>Turno</label>
               <select id="n-turno"><option value="">Sem turno</option><option value="comercial">Comercial (07-17)</option><option value="tarde">Tarde/Noite (14-00)</option><option value="12x36">12x36 (07-19)</option></select>
@@ -990,7 +993,7 @@ td .plate{font-size:13px;padding:1px 7px}
 // ══════════════════════════════════════
 //  VERSÃO DO APP
 // ══════════════════════════════════════
-const APP_VERSION = '1.7.4'; // ← atualize este número a cada deploy
+const APP_VERSION = '1.8.0'; // ← atualize este número a cada deploy
 
 // ══════════════════════════════════════
 //  CONFIGURAÇÃO — único Supabase
@@ -1179,8 +1182,9 @@ async function doLogin() {
   if (!unidadeAtiva(colab.unidade)) return showErr('A unidade '+(UNIDADES[colab.unidade]?UNIDADES[colab.unidade].nome:colab.unidade)+' está desativada no momento. Fale com o administrador.');
   unitId = colab.unidade;
   await carregarCache();
-  user = { tipo:'mecanico', nome:colab.nome, matricula:mat, funcao:colab.funcao||'' };
+  user = { tipo:colab.funcao==='Supervisor'?'supervisor':'mecanico', nome:colab.nome, matricula:mat, funcao:colab.funcao||'' };
   hide('login-screen');
+  if (colab.funcao==='Supervisor') { showAdmin(); return; }
   if (colab.funcao==='Borracheiro') showBor(); else if (colab.funcao==='Líder de Pátio') showLider(); else showMec();
 }
 
@@ -1492,11 +1496,15 @@ async function showAdmin() {
   document.getElementById('admin-nome').textContent=user.nome;
   if(user.tipo==='admin-geral'){show('badge-geral');show('tbtn-admins');show('sep-admins');if(UNIDADES_ATIVAS.length>1)show('export-geral-section');else hide('export-geral-section');}
   else{hide('badge-geral');hide('tbtn-admins');hide('sep-admins');hide('export-geral-section');}
+  const sup=user.tipo==='supervisor';
+  document.body.classList.toggle('ro',sup);
+  ['tbtn-borracharia','sep-cadastros','tbtn-colaboradores','tbtn-placas','tbtn-eventos','tbtn-subsistemas','tbtn-tipos','tbtn-alertas','btn-trocar-senha'].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.toggle('hidden',sup);});
+  if(sup){show('badge-sup');}else hide('badge-sup');
   await atualizarStats();
   popularColabList();
   iniciarRealtime();
   iniciarRtPatio();
-  showTab('apontamentos');
+  showTab(user.tipo==='supervisor'?'patio':'apontamentos');
 }
 
 // Admin Geral troca de unidade sem sair
@@ -1550,6 +1558,7 @@ function iniciarRealtime() {
 //  TABS
 // ══════════════════════════════════════
 function showTab(name) {
+  if(user&&user.tipo==='supervisor'&&!['apontamentos','patio','dashboard','hfunc','hplaca','disp','exportar'].includes(name))name='patio';
   document.querySelectorAll('.atab').forEach(t=>t.classList.add('hidden'));
   document.querySelectorAll('.sb-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('atab-'+name).classList.remove('hidden');
@@ -1742,7 +1751,7 @@ async function renderColabs() {
   if(!data)return;CACHE.colaboradores=data;popularColabList();
   const cont=document.getElementById('colab-list');
   if(!data.length){cont.innerHTML='<p style="color:var(--text2)">Nenhum colaborador.</p>';return;}
-  const funcOpts=['Auxiliar de Mecânico','Mecânico','Mecânico 1','Mecânico 2','Mecânico 3','Eletricista','Borracheiro','Lavador','Líder de Pátio'];
+  const funcOpts=['Auxiliar de Mecânico','Mecânico','Mecânico 1','Mecânico 2','Mecânico 3','Eletricista','Borracheiro','Lavador','Líder de Pátio','Supervisor'];
   cont.innerHTML=data.map((c,i)=>{
     const fTags=(c.ferias||[]).map(f=>`<span class="ferias-tag">${fmtD(f.data_inicio)} → ${fmtD(f.data_fim)}<button onclick="delFerias('${f.id}')">×</button></span>`).join('');
     return`<div class="colab-item">
@@ -2883,6 +2892,7 @@ function logout(){
   sairAgora();
 }
 function sairAgora(){
+  document.body.classList.remove('ro');
   if(_admTok){sb.rpc('logout_admin').then(()=>{},()=>{});}
   setTimeout(()=>{_admTok=null;},300);
   if(_rtSub){sb.removeChannel(_rtSub);_rtSub=null;}
