@@ -639,7 +639,7 @@ td .plate{font-size:13px;padding:1px 7px}
     <div style="display:flex;align-items:center;gap:10px">
       <div class="brand">Apontamento<span>Frotas</span></div>
       <div class="unit-pill" id="admin-pill"></div>
-      <select id="admin-unid" class="unid-sel hidden" aria-label="Unidade" onchange="trocarUnidadeAdmin(this.value)"><option value="primavera">Primavera do Leste — MT</option><option value="itanhandu">Itanhandu — MG</option><option value="campanha">Campanha — MG</option></select>
+      <select id="admin-unid" class="unid-sel hidden" aria-label="Unidade" onchange="trocarUnidadeAdmin(this.value)"></select>
       <span id="badge-geral" class="hidden"><span class="badge b-geral">Admin Geral</span></span>
     </div>
     <div class="nav-r">
@@ -962,7 +962,7 @@ td .plate{font-size:13px;padding:1px 7px}
           <div style="font-weight:700;font-size:14px;margin-bottom:14px">Adicionar administrador</div>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end">
             <div><label>Unidade</label>
-              <select id="adm-unit"><option value="primavera">Primavera do Leste</option><option value="itanhandu">Itanhandu</option><option value="campanha">Campanha</option></select>
+              <select id="adm-unit"></select>
             </div>
             <div><label>Nome</label><input type="text" id="adm-nome" placeholder="Nome do admin" /></div>
             <div><label>Senha</label><input type="password" id="adm-senha" placeholder="Senha de acesso" /></div>
@@ -990,7 +990,7 @@ td .plate{font-size:13px;padding:1px 7px}
 // ══════════════════════════════════════
 //  VERSÃO DO APP
 // ══════════════════════════════════════
-const APP_VERSION = '1.7.1'; // ← atualize este número a cada deploy
+const APP_VERSION = '1.7.2'; // ← atualize este número a cada deploy
 
 // ══════════════════════════════════════
 //  CONFIGURAÇÃO — único Supabase
@@ -1015,6 +1015,10 @@ const UNIDADES = {
   itanhandu:  { nome:'Itanhandu',          estado:'MG' },
   campanha:   { nome:'Campanha',           estado:'MG' }
 };
+// Unidades em uso. Para reativar uma unidade, é só colocar o código dela aqui (ex.: ['itanhandu','campanha']).
+// Os dados das outras continuam guardados no banco.
+const UNIDADES_ATIVAS = ['itanhandu'];
+const unidadeAtiva = id => UNIDADES_ATIVAS.includes(id);
 
 const MESES = ['','Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const TURNOS = { comercial:{hDia:10,tipo:'uteis'}, tarde:{hDia:10,tipo:'uteis'}, '12x36':{hDia:12,tipo:'alternados'} };
@@ -1065,7 +1069,7 @@ function erroAmigavel(err){
   return m;
 }
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth:{ persistSession:false, autoRefreshToken:false }, global:{ fetch:sbFetch } });
-let unitId = 'primavera', user = null, _tipoLogin = null;
+let unitId = UNIDADES_ATIVAS[0], user = null, _tipoLogin = null;
 let CACHE = { colaboradores:[], placas:[], tipos:[], eventos:[], subsistemas:[] };
 let _fotosApo = []; // fotos selecionadas para o apontamento atual
 let _aposFilter = [], _rtSub = null;
@@ -1121,6 +1125,11 @@ async function carregarCache() {
 // ══════════════════════════════════════
 //  LOGIN
 // ══════════════════════════════════════
+function montarSelectsUnidade(){
+  const op=UNIDADES_ATIVAS.map(id=>`<option value="${id}">${UNIDADES[id].nome} — ${UNIDADES[id].estado}</option>`).join('');
+  ['admin-unid','adm-unit'].forEach(i=>{const e=document.getElementById(i);if(e)e.innerHTML=op;});
+}
+document.addEventListener('DOMContentLoaded',montarSelectsUnidade);
 function selUnit(id) {
   document.querySelectorAll('.unit-btn').forEach(b=>b.classList.remove('sel'));
   document.getElementById('ubtn-'+id).classList.add('sel');
@@ -1150,6 +1159,7 @@ async function doLogin() {
   if (admRes.error && colaborRes.error) { hide('loading'); return showErr(erroAmigavel(admRes.error)); }
 
   // Admin de unidade?
+  if (admRes.data && UNIDADES[admRes.data] && !unidadeAtiva(admRes.data)) { hide('loading'); return showErr('A unidade '+UNIDADES[admRes.data].nome+' está desativada no momento. Fale com o administrador.'); }
   if (admRes.data && UNIDADES[admRes.data]) {
     unitId = admRes.data;
     hide('loading'); _tipoLogin='admin-unit';
@@ -1164,6 +1174,7 @@ async function doLogin() {
   const colab = (colaborRes.data||[]).find(c=>String(c.matricula)===String(mat));
   hide('loading');
   if (!colab) return showErr('Matrícula não encontrada. Fale com o administrador.');
+  if (!unidadeAtiva(colab.unidade)) return showErr('A unidade '+(UNIDADES[colab.unidade]?UNIDADES[colab.unidade].nome:colab.unidade)+' está desativada no momento. Fale com o administrador.');
   unitId = colab.unidade;
   await carregarCache();
   user = { tipo:'mecanico', nome:colab.nome, matricula:mat, funcao:colab.funcao||'' };
@@ -1184,6 +1195,7 @@ async function loginSenha() {
   document.getElementById('inp-senha').value='';
   if (geral) user = { tipo:'admin-geral', nome:'Admin Geral' };
   else { unitId = data.unidade; user = { tipo:'admin-unit', nome:data.nome }; }
+  if (!geral && !unidadeAtiva(unitId)) { _admTok=null; return showErr('Esta unidade está desativada no momento.'); }
   await carregarCache();
   hide('login-screen'); showAdmin();
 }
@@ -1468,13 +1480,15 @@ async function showAdmin() {
   hideAll();show('admin-screen');
   if(user.tipo==='admin-geral'){
     let ult=null;try{ult=localStorage.getItem('af_unid_geral');}catch(e){}
-    if(ult&&UNIDADES[ult]&&ult!==unitId){unitId=ult;await carregarCache();}
-    document.getElementById('admin-unid').value=unitId;show('admin-unid');hide('admin-pill');
+    if(!unidadeAtiva(unitId)){unitId=UNIDADES_ATIVAS[0];await carregarCache();}
+    if(ult&&unidadeAtiva(ult)&&ult!==unitId){unitId=ult;await carregarCache();}
+    if(UNIDADES_ATIVAS.length>1){document.getElementById('admin-unid').value=unitId;show('admin-unid');hide('admin-pill');}
+    else{hide('admin-unid');show('admin-pill');}
   }else{hide('admin-unid');show('admin-pill');}
   const u=UNIDADES[unitId];
   document.getElementById('admin-pill').textContent=u.nome+' — '+u.estado;
   document.getElementById('admin-nome').textContent=user.nome;
-  if(user.tipo==='admin-geral'){show('badge-geral');show('tbtn-admins');show('sep-admins');show('export-geral-section');}
+  if(user.tipo==='admin-geral'){show('badge-geral');show('tbtn-admins');show('sep-admins');if(UNIDADES_ATIVAS.length>1)show('export-geral-section');else hide('export-geral-section');}
   else{hide('badge-geral');hide('tbtn-admins');hide('sep-admins');hide('export-geral-section');}
   await atualizarStats();
   popularColabList();
@@ -1485,7 +1499,7 @@ async function showAdmin() {
 
 // Admin Geral troca de unidade sem sair
 async function trocarUnidadeAdmin(id){
-  if(!UNIDADES[id]||user.tipo!=='admin-geral')return;
+  if(!unidadeAtiva(id)||user.tipo!=='admin-geral')return;
   unitId=id;try{localStorage.setItem('af_unid_geral',id);}catch(e){}
   document.getElementById('admin-pill').textContent=UNIDADES[id].nome+' — '+UNIDADES[id].estado;
   const aba=document.querySelector('#admin-screen .atab:not(.hidden)');
@@ -1941,7 +1955,7 @@ async function exportar(tabela,modo){
 async function exportarGeral(tabela){
   toast('Buscando dados de todas as unidades...','');
   const wb=XLSX.utils.book_new();
-  for(const uid of Object.keys(UNIDADES)){
+  for(const uid of UNIDADES_ATIVAS){
     let data;
     if(tabela==='apontamentos'){
       const res=await todas(sb.from('apontamentos').select('*').eq('unidade',uid).order('data',{ascending:false}));
