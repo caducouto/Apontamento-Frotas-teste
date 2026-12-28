@@ -369,6 +369,10 @@ td .plate{font-size:13px;padding:1px 7px}
 .dp-leg span{display:flex;align-items:center;gap:6px}.dp-leg i.dp-d{width:14px;height:14px;display:inline-block}
 .dp-pass{border-top:1px solid var(--border);padding:10px 0}
 .d-placa-row{cursor:pointer}.d-placa-row:hover td{background:var(--brand-l)}
+.disp-bar{display:flex;height:10px;border-radius:2px;overflow:hidden;background:var(--surface2);min-width:120px}
+.disp-leg{display:flex;gap:12px;font-size:12px;color:var(--text2)}.disp-leg span{display:flex;align-items:center;gap:6px}.disp-leg i{width:12px;height:12px;border-radius:2px;display:inline-block}
+.pt-item.st-W{box-shadow:inset 3px 0 0 #d99a2b}
+.pt-cols{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 @media(max-width:768px){
   .stats{grid-template-columns:1fr 1fr}.charts-grid{grid-template-columns:1fr}
   .sidebar{width:48px}.sb-btn span:last-child{display:none}
@@ -653,6 +657,7 @@ td .plate{font-size:13px;padding:1px 7px}
       <button class="sb-btn" onclick="showTab('dashboard')" id="tbtn-dashboard"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span><span>Dashboard</span></button>
       <button class="sb-btn" onclick="showTab('hfunc')" id="tbtn-hfunc"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"/></svg></span><span>Horas por funcionário</span></button>
       <button class="sb-btn" onclick="showTab('hplaca')" id="tbtn-hplaca"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></span><span>Horas por placa</span></button>
+      <button class="sb-btn" onclick="showTab('disp')" id="tbtn-disp"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/></svg></span><span>Disponibilidade</span></button>
       <button class="sb-btn" onclick="showTab('alertas')" id="tbtn-alertas"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg></span><span>Alertas</span></button>
       <button class="sb-btn" onclick="showTab('exportar')" id="tbtn-exportar"><span class="sb-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></span><span>Exportar</span></button>
       <div class="sb-sep" id="sep-admins">Acesso</div>
@@ -830,6 +835,28 @@ td .plate{font-size:13px;padding:1px 7px}
         </div>
       </div>
 
+      <!-- DISPONIBILIDADE -->
+      <div id="atab-disp" class="atab hidden">
+        <div class="page-title">Disponibilidade da frota</div><div class="page-sub">Quanto tempo os veículos ficaram parados na oficina, quanto disso foi espera de peça e quem voltou logo depois de sair. Conta a partir do uso da Oficina ao vivo.</div>
+        <div class="filter-bar" style="margin-bottom:20px">
+          <h3>Período</h3>
+          <div class="filter-row">
+            <div class="fg"><label>Mês</label><select id="dp-mes"></select></div>
+            <div class="fg"><label>Ano</label><select id="dp-ano"></select></div>
+            <button class="btn btn-p" onclick="renderDisp()">Filtrar</button>
+          </div>
+        </div>
+        <div id="disp-stats" class="stats" style="margin-bottom:20px"></div>
+        <div class="tbl-wrap">
+          <div class="tbl-head"><div><h3>Por placa</h3><p>Da menor disponibilidade para a maior. Clique numa placa para ver os dias dela.</p></div>
+            <div class="disp-leg"><span><i style="background:#1d4568"></i>serviço</span><span><i style="background:#d99a2b"></i>esperando peça</span></div></div>
+          <div style="overflow-x:auto"><table>
+            <thead><tr><th>Placa</th><th style="text-align:center">Passagens</th><th style="text-align:right">Parado</th><th style="min-width:140px">Serviço e peça</th><th style="text-align:right">Disponível</th><th style="text-align:right">Retorno</th></tr></thead>
+            <tbody id="disp-tbody"><tr><td class="td-empty" colspan="6">Clique em Filtrar</td></tr></tbody>
+          </table></div>
+        </div>
+      </div>
+
       <!-- HORAS POR PLACA -->
       <div id="atab-hplaca" class="atab hidden">
         <div class="page-title">Horas por placa</div><div class="page-sub">Quanto tempo cada veículo passou na oficina. Escolha uma placa para ver os dias dela.</div>
@@ -951,7 +978,7 @@ td .plate{font-size:13px;padding:1px 7px}
 // ══════════════════════════════════════
 //  VERSÃO DO APP
 // ══════════════════════════════════════
-const APP_VERSION = '1.5.0'; // ← atualize este número a cada deploy
+const APP_VERSION = '1.6.0'; // ← atualize este número a cada deploy
 
 // ══════════════════════════════════════
 //  CONFIGURAÇÃO — único Supabase
@@ -1468,6 +1495,7 @@ function showTab(name) {
   if(name==='dashboard')    renderDash();
   if(name==='hfunc')        renderHFunc();
   if(name==='hplaca')       renderHPlaca();
+  if(name==='disp')         renderDisp();
   if(name==='alertas')      renderAlertas();
   if(name==='admins')       renderAdmins();
 }
@@ -2037,13 +2065,16 @@ document.addEventListener('click',e=>{document.querySelectorAll('.ac-drop').forE
 // ══════════════════════════════════════
 let _patio=[], _rtPatio=null, _patioTimer=null, _patioDeb=null, _lidPrio='Normal', _origemConf=false, _apoPatio=null;
 // Etapas: Aguardando = na fila do pátio; Na oficina = dentro da oficina; Pronto = pronto para sair
-const PT_ST={'Aguardando':['#eef0f3','#3d4857'],'Na oficina':['#fbf1de','#7a4d00'],'Pronto':['#e7f2ec','#25643f']};
-const PT_LBL={'Aguardando':'No pátio','Na oficina':'Na oficina','Pronto':'Pronto'};
+const PT_ST={'Aguardando':['#eef0f3','#3d4857'],'Na oficina':['#e8eef4','#1d4568'],'Aguardando peça':['#fbf1de','#7a4d00'],'Pronto':['#e7f2ec','#25643f']};
+const PT_LBL={'Aguardando':'No pátio','Na oficina':'Na oficina','Aguardando peça':'Aguardando peça','Pronto':'Pronto'};
 const PT_PR={'Urgente':['#fbeae8','#9c1f18'],'Normal':['#e8eef4','#1d4568']};
 function stDe(p){return p.status==='Em manutenção'?'Na oficina':(PT_ST[p.status]?p.status:'Aguardando');}
 function naOficina(p){return stDe(p)!=='Aguardando';}
 function noPatio(p){return stDe(p)==='Aguardando';}
 function inicioOficina(p){return p.oficina_em||p.entrada;}
+function fmtMin(m){m=Math.max(0,Math.round(m));const h=Math.floor(m/60),mm=m%60;if(h<1)return mm+' min';if(h>=24)return Math.floor(h/24)+' d '+(h%24)+' h';return h+' h'+(mm?' '+p2(mm)+' min':'');}
+function minPeca(p,ate){return (parseFloat(p.peca_min_total)||0)+(p.peca_desde?Math.max(0,((ate?new Date(ate):new Date())-new Date(p.peca_desde))/60000):0);}
+function fmtDataCurta(d){if(!d)return'';const[y,m,dd]=String(d).split('-');return dd+'/'+m;}
 
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function ptChip(txt,pair){return `<span class="chip" style="background:${pair[0]};color:${pair[1]}">${esc(txt)}</span>`;}
@@ -2100,21 +2131,28 @@ function ptItem(p,modo,apos){
     if(cf==='ok')chips+=ptChip('Confirmado '+hhmm(p.conferido_em),['#e7f2ec','#25643f']);
     else if(cf==='nao')chips+=ptChip('Não localizado',['#fbeae8','#9c1f18']);
   }
+  if(st==='Aguardando peça')meta.push('esperando peça há '+tempoPatio(p.peca_desde||p.atualizado_em)+(p.peca_previsao?' · previsão '+fmtDataCurta(p.peca_previsao):''));
+  if(p.peca_sc)chips+=ptChip(/^\d+$/.test(p.peca_sc)?'SC '+p.peca_sc:p.peca_sc,['#eef0f3','#3d4857']);
+  const pecaLinha=st==='Aguardando peça'&&p.peca?`<div class="pt-meta"><strong>Peça:</strong> ${esc(p.peca)}</div>`:'';
   const recado=p.recado_turno?`<div class="pt-recado"><strong>Recado${p.turno_por?' de '+esc(p.turno_por):''}:</strong> ${esc(p.recado_turno)}</div>`:'';
   let acts='';
   if(modo==='mec'){
     acts=`<button class="btn btn-p" onclick="patioApontar('${p.id}')">Apontar</button>`;
     if(st==='Aguardando')acts+=`<button class="btn btn-g" onclick="entrarOficina('${p.id}',true)">Entrar na oficina e assumir</button>`;
     else if(st==='Na oficina'&&!p.assumido_por)acts+=`<button class="btn btn-g" onclick="patioStatus('${p.id}','Na oficina')">Assumir</button>`;
-    else if(st==='Na oficina')acts+=`<button class="btn btn-g" onclick="patioStatus('${p.id}','Pronto')">Marcar pronto</button>`;
+    else if(st==='Na oficina')acts+=`<button class="btn btn-g" onclick="patioStatus('${p.id}','Pronto')">Marcar pronto</button><button class="btn btn-g" onclick="abrirPeca('${p.id}')">Aguardando peça</button>`;
+    else if(st==='Aguardando peça')acts+=`<button class="btn btn-g" onclick="pecaChegou('${p.id}')">Peça chegou</button>`;
     else acts=`<span style="color:var(--teal-d);font-size:13px;font-weight:600">✔ Pronto${p.pronto_em?' às '+hhmm(p.pronto_em):''}</span>`+acts;
   }else{
     if(st==='Aguardando')acts=`<button class="btn btn-p" onclick="entrarOficina('${p.id}',false)">Entrar na oficina</button>`;
+    else if(st==='Na oficina')acts=`<button class="btn btn-g" onclick="abrirPeca('${p.id}')">Aguardando peça</button>`;
+    else if(st==='Aguardando peça')acts=`<button class="btn btn-p" onclick="pecaChegou('${p.id}')">Peça chegou</button>`;
     acts+=`<button class="btn btn-g" onclick="abrirEditPatio('${p.id}')">Editar</button><button class="btn btn-g" onclick="patioSaida('${p.id}')">Saiu</button>`;
   }
-  return `<div class="pt-item ${p.prioridade==='Urgente'?'urg ':''}${st==='Na oficina'?'st-E':st==='Pronto'?'st-P':'st-A'}">
+  return `<div class="pt-item ${p.prioridade==='Urgente'?'urg ':''}${st==='Na oficina'?'st-E':st==='Pronto'?'st-P':st==='Aguardando peça'?'st-W':'st-A'}">
     <div class="pt-row"><span class="pt-plate">${esc(p.placa)}</span><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${chips}</div></div>
     <div class="pt-desc">${esc(p.descricao)}</div>
+    ${pecaLinha}
     ${recado}
     <div class="pt-meta">${esc(meta.join(' · '))}</div>
     <div class="pt-act">${acts}</div>
@@ -2137,6 +2175,7 @@ async function patioStatus(id,novo){
   const upd={status:novo,atualizado_em:agora};
   if(novo==='Na oficina'){upd.assumido_por=user.nome;upd.pronto_em=null;if(!p.oficina_em)upd.oficina_em=agora;}
   if(novo==='Pronto'){upd.pronto_em=agora;upd.pernoite=false;if(!p.assumido_por)upd.assumido_por=user.nome;if(!p.oficina_em)upd.oficina_em=agora;}
+  if(p.peca_desde&&novo!=='Aguardando peça'){upd.peca_min_total=Math.round(minPeca(p,agora));upd.peca_desde=null;}
   if(novo==='Aguardando'){upd.pronto_em=null;upd.oficina_em=null;}
   const{error}=await sb.from('patio').update(upd).eq('id',id);
   if(error){toast('Erro: '+erroAmigavel(error),'err');return;}
@@ -2145,9 +2184,39 @@ async function patioStatus(id,novo){
 async function patioSaida(id){
   const p=_patio.find(x=>x.id===id);if(!p)return;
   if(!confirm('Dar saída da placa '+p.placa+'?'))return;
-  const{error}=await sb.from('patio').update({saida:new Date().toISOString(),pernoite:false,atualizado_em:new Date().toISOString()}).eq('id',id);
+  const agoraS=new Date().toISOString();
+  const updS={saida:agoraS,pernoite:false,atualizado_em:agoraS};
+  if(p.peca_desde){updS.peca_min_total=Math.round(minPeca(p,agoraS));updS.peca_desde=null;}
+  const{error}=await sb.from('patio').update(updS).eq('id',id);
   if(error){toast('Erro: '+erroAmigavel(error),'err');return;}
   toast(p.placa+' saiu','ok');refreshPatioViews();
+}
+function abrirPeca(id){
+  const p=_patio.find(x=>x.id===id);if(!p)return;
+  abrirOverlay('modal-peca',`<h3>${esc(p.placa)} aguardando peça</h3>
+    <div class="fg" style="margin-top:12px"><label>Qual peça? *</label><input type="text" id="pc-peca" value="${esc(p.peca||'')}" placeholder="Ex.: junta do cárter" /></div>
+    <div class="fr2" style="margin-bottom:14px">
+      <div><label>Nº da SC ou pedido</label><input type="text" id="pc-sc" value="${esc(p.peca_sc||'')}" placeholder="Opcional" /></div>
+      <div><label>Previsão de chegada</label><input type="date" id="pc-prev" value="${esc(p.peca_previsao||'')}" /></div>
+    </div>
+    <div id="pc-msg"></div>
+    <div style="display:flex;gap:10px"><button class="btn btn-g" style="flex:1" onclick="fecharOverlay('modal-peca')">Cancelar</button><button class="btn btn-p" style="flex:2" onclick="salvarPeca('${p.id}')">Marcar aguardando peça</button></div>`);
+  setTimeout(()=>{const e=document.getElementById('pc-peca');if(e)e.focus();},50);
+}
+async function salvarPeca(id){
+  const p=_patio.find(x=>x.id===id);if(!p)return;
+  const peca=v('pc-peca');if(!peca)return msg('pc-msg','Diga qual peça está faltando','err');
+  const agora=new Date().toISOString();
+  const{error}=await sb.from('patio').update({status:'Aguardando peça',peca,peca_sc:v('pc-sc')||null,peca_previsao:v('pc-prev')||null,peca_desde:agora,atualizado_em:agora}).eq('id',id);
+  if(error)return msg('pc-msg','Erro ao salvar: '+erroAmigavel(error),'err');
+  fecharOverlay('modal-peca');toast(p.placa+' aguardando peça','ok');refreshPatioViews();
+}
+async function pecaChegou(id){
+  const p=_patio.find(x=>x.id===id);if(!p)return;
+  const agora=new Date().toISOString();
+  const{error}=await sb.from('patio').update({status:'Na oficina',peca_min_total:Math.round(minPeca(p,agora)),peca_desde:null,atualizado_em:agora}).eq('id',id);
+  if(error){toast('Erro: '+erroAmigavel(error),'err');return;}
+  toast('Peça chegou: '+p.placa+' voltou para o serviço','ok');refreshPatioViews();
 }
 function patioApontar(id){
   const p=_patio.find(x=>x.id===id);if(!p)return;
@@ -2230,12 +2299,12 @@ async function renderPatioMec(){
   const el=document.getElementById('patio-mec');if(!el)return;
   if(!(await carregarPatio()))return;
   const ofi=_patio.filter(naOficina),fila=_patio.filter(noPatio);
-  const urg=ofi.filter(p=>p.prioridade==='Urgente').length,prontos=ofi.filter(p=>stDe(p)==='Pronto').length;
+  const urg=ofi.filter(p=>p.prioridade==='Urgente').length,prontos=ofi.filter(p=>stDe(p)==='Pronto').length,pecas=ofi.filter(p=>stDe(p)==='Aguardando peça').length;
   const ult=_patio.reduce((m,p)=>p.atualizado_em>m?p.atualizado_em:m,'');
   el.innerHTML=`<div class="pt-card">
     <div class="pt-head"><div><div class="pt-title">Na oficina agora <span class="live-dot" title="Ao vivo"></span></div>
       <div class="pt-sub">Ao vivo${ult?' · última atualização às '+hhmm(ult):''}</div></div></div>
-    ${ofi.length?`<div class="pt-chips">${ptChip(ofi.length+(ofi.length===1?' veículo':' veículos'),['#eef0f3','#1b2330'])}${urg?ptChip(urg+(urg===1?' urgente':' urgentes'),PT_PR.Urgente):''}${prontos?ptChip(prontos+(prontos===1?' pronto':' prontos'),PT_ST.Pronto):''}</div>`:''}
+    ${ofi.length?`<div class="pt-chips">${ptChip(ofi.length+(ofi.length===1?' veículo':' veículos'),['#eef0f3','#1b2330'])}${urg?ptChip(urg+(urg===1?' urgente':' urgentes'),PT_PR.Urgente):''}${pecas?ptChip(pecas+' aguardando peça',PT_ST['Aguardando peça']):''}${prontos?ptChip(prontos+(prontos===1?' pronto':' prontos'),PT_ST.Pronto):''}</div>`:''}
     ${ofi.length?ofi.map(p=>ptItem(p,'mec')).join(''):'<div class="pt-empty">Nenhum veículo dentro da oficina agora.</div>'}
     ${fila.length?secTitulo('Fila do pátio',fila.length,'esperando para entrar')+fila.map(p=>ptItem(p,'mec')).join(''):''}
     <div class="pt-note">Veículo que <strong>não está na lista</strong>? Registre o apontamento normalmente, logo abaixo.</div>
@@ -2347,7 +2416,7 @@ function abrirEditPatio(id){
     <div class="fg" style="margin-top:12px"><label>O que precisa ser feito *</label><textarea id="pe-desc">${esc(p.descricao)}</textarea></div>
     <div class="fr2" style="margin-bottom:14px">
       <div><label>Prioridade</label><select id="pe-prio"><option ${p.prioridade==='Normal'?'selected':''}>Normal</option><option ${p.prioridade==='Urgente'?'selected':''}>Urgente</option></select></div>
-      <div><label>Onde está</label><select id="pe-st">${['Aguardando','Na oficina','Pronto'].map(s=>`<option value="${s}" ${st===s?'selected':''}>${PT_LBL[s]}</option>`).join('')}</select></div>
+      <div><label>Onde está</label><select id="pe-st">${['Aguardando','Na oficina','Aguardando peça','Pronto'].map(s=>`<option value="${s}" ${st===s?'selected':''}>${PT_LBL[s]}</option>`).join('')}</select></div>
     </div>
     <div class="fg"><label>Mecânico (opcional)</label><select id="pe-mec">${mecOptions(p.mecanico||'')}</select></div>
     <div style="display:flex;gap:10px;margin-top:4px"><button class="btn btn-g" style="flex:1" onclick="fecharOverlay('modal-edit-patio')">Cancelar</button><button class="btn btn-p" style="flex:2" onclick="salvarEditPatio('${p.id}')">Salvar alterações</button></div>`);
@@ -2362,6 +2431,8 @@ async function salvarEditPatio(id){
     else upd.pronto_em=null;
     if(st==='Na oficina'&&!p.oficina_em)upd.oficina_em=agora;
     if(st==='Aguardando')upd.oficina_em=null;
+    if(p.peca_desde&&st!=='Aguardando peça'){upd.peca_min_total=Math.round(minPeca(p,agora));upd.peca_desde=null;}
+    if(st==='Aguardando peça'&&!p.peca_desde){upd.peca_desde=agora;if(!p.oficina_em)upd.oficina_em=agora;}
   }
   const{error}=await sb.from('patio').update(upd).eq('id',id);
   if(error){toast('Erro: '+erroAmigavel(error),'err');return;}
@@ -2381,7 +2452,7 @@ async function renderPatioAdmin(){
   const prontos=ofi.filter(p=>stDe(p)==='Pronto').length;
   const st=(l,val,cls,nota)=>`<div class="stat"><div class="stat-label">${l}</div><div class="stat-val ${cls}">${val}</div><div style="font-size:12px;color:var(--text2);margin-top:2px">${nota}</div></div>`;
   document.getElementById('patio-stats').innerHTML=
-    st('Na oficina agora',ofi.length,'teal',prontos?prontos+' pronto(s) para sair':'nenhum pronto ainda')+
+    st('Na oficina agora',ofi.length,'teal',[ofi.filter(p=>stDe(p)==='Aguardando peça').length?ofi.filter(p=>stDe(p)==='Aguardando peça').length+' aguardando peça':'',prontos?prontos+' pronto(s) para sair':''].filter(Boolean).join(', ')||'nenhum pronto ainda')+
     st('Fila do pátio',fila.length,'',urgFila.length?urgFila.length+' urgente(s): '+esc(urgFila.map(p=>p.placa).join(', ')):'esperando para entrar')+
     st('Maior tempo na oficina',mais?tempoPatio(inicioOficina(mais)):'—','',mais?esc(mais.placa):'—')+
     st('Última conferência',ult?hhmm(ult):'—','',ult?feitos.length+' de '+_patio.length+' · '+naoLoc.length+' diferença(s)':'ainda não feita hoje');
@@ -2389,6 +2460,7 @@ async function renderPatioAdmin(){
   document.getElementById('patio-cols').innerHTML=
     col('Fila do pátio',fila)+
     col('Na oficina',ofi.filter(p=>stDe(p)==='Na oficina'))+
+    col('Aguardando peça',ofi.filter(p=>stDe(p)==='Aguardando peça'))+
     col('Pronto para sair',ofi.filter(p=>stDe(p)==='Pronto'));
   const novas=_patio.filter(p=>p.origem==='conferencia'&&diaDe(p.entrada)===hoje());
   const linhas=naoLoc.map(p=>`<div style="padding:14px 20px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div style="font-size:13px;line-height:1.4"><strong>${esc(p.placa)}</strong> está na lista (${PT_LBL[stDe(p)].toLowerCase()}), mas ${esc(p.conferido_por||'o líder')} não encontrou (${hhmm(p.conferido_em)})</div><button class="btn btn-g" style="min-height:44px" onclick="patioSaida('${p.id}')">Dar saída</button></div>`).join('')+
@@ -2428,6 +2500,58 @@ function refreshPatioViews(){
   },250);
 }
 
+
+
+// ── Disponibilidade da frota ──
+async function renderDisp(){
+  const mes=parseInt(document.getElementById('dp-mes').value)||0;
+  const ano=parseInt(document.getElementById('dp-ano').value)||new Date().getFullYear();
+  const tb=document.getElementById('disp-tbody'),stEl=document.getElementById('disp-stats');
+  tb.innerHTML='<tr><td class="td-empty" colspan="6">Carregando...</td></tr>';
+  const ini=new Date(ano,mes?mes-1:0,1),fimP=mes?new Date(ano,mes,1):new Date(ano+1,0,1);
+  const fim=new Date(Math.min(fimP,new Date()));
+  const perMin=Math.max(1,(fim-ini)/60000);
+  const{data,error}=await todas(sb.from('patio').select('*').eq('unidade',unitId).order('entrada',{ascending:true}));
+  if(error){tb.innerHTML='<tr><td class="td-empty" colspan="6">Erro ao carregar</td></tr>';return;}
+  const rows=(data||[]).filter(p=>stDe(p)!=='Aguardando'||p.oficina_em);
+  const porPlaca={};
+  rows.forEach(p=>{
+    const a=new Date(inicioOficina(p)),b=p.saida?new Date(p.saida):new Date();
+    const ca=new Date(Math.max(a,ini)),cb=new Date(Math.min(b,fim));
+    if(cb<=ca)return;
+    const parado=(cb-ca)/60000,total=Math.max(1,(b-a)/60000);
+    const peca=Math.min(parado,minPeca(p,p.saida)*parado/total);
+    const r=porPlaca[p.placa]||(porPlaca[p.placa]={placa:p.placa,pass:0,parado:0,peca:0,retorno:null});
+    r.pass++;r.parado+=parado;r.peca+=peca;
+    if(a>=ini&&a<fim){
+      const ant=(data||[]).filter(x=>x.placa===p.placa&&x.saida&&new Date(x.saida)<=a&&x.id!==p.id).map(x=>new Date(x.saida)).sort((x,y)=>y-x)[0];
+      if(ant){const dias=Math.floor((a-ant)/864e5);if(dias<=30&&(r.retorno===null||dias<r.retorno))r.retorno=dias;}
+    }
+  });
+  const lista=Object.values(porPlaca).map(r=>Object.assign(r,{disp:Math.max(0,1-r.parado/perMin)})).sort((a,b)=>a.disp-b.disp);
+  const pct=x=>(Math.round(x*1000)/10).toFixed(1).replace('.',',')+'%';
+  const st=(l,val,nota)=>`<div class="stat"><div class="stat-label">${l}</div><div class="stat-val">${val}</div><div style="font-size:12px;color:var(--text2);margin-top:2px">${nota}</div></div>`;
+  const totPass=lista.reduce((s,r)=>s+r.pass,0),totPar=lista.reduce((s,r)=>s+r.parado,0),totPeca=lista.reduce((s,r)=>s+r.peca,0);
+  const voltaram=lista.filter(r=>r.retorno!==null).length;
+  stEl.innerHTML=
+    st('Disponibilidade',lista.length?pct(lista.reduce((s,r)=>s+r.disp,0)/lista.length):'—',lista.length?'média dos '+lista.length+' veículos com passagem':'nenhuma passagem no período')+
+    st('Tempo médio parado',totPass?fmtMin(totPar/totPass):'—','por passagem na oficina')+
+    st('Esperando peça',totPar?pct(totPeca/totPar):'—',totPar?fmtMin(totPeca)+' no total':'do tempo parado')+
+    st('Voltaram em 30 dias',voltaram,voltaram===1?'veículo':'veículos');
+  if(!lista.length){tb.innerHTML='<tr><td class="td-empty" colspan="6">Nenhuma passagem pela oficina neste período. A disponibilidade é calculada a partir da Oficina ao vivo.</td></tr>';return;}
+  tb.innerHTML=lista.map(r=>{
+    const ps=r.parado?Math.round(r.peca/r.parado*100):0;
+    return `<tr class="d-placa-row" tabindex="0" onclick="abrirPlacaDisp('${esc(r.placa)}',${mes},${ano})" onkeydown="if(event.key==='Enter')abrirPlacaDisp('${esc(r.placa)}',${mes},${ano})">
+      <td><span class="plate">${esc(r.placa)}</span></td><td style="text-align:center">${r.pass}</td><td style="text-align:right;white-space:nowrap">${fmtMin(r.parado)}</td>
+      <td><div class="disp-bar" title="${100-ps}% serviço, ${ps}% esperando peça"><div style="width:${100-ps}%;background:#1d4568"></div><div style="width:${ps}%;background:#d99a2b"></div></div></td>
+      <td style="text-align:right;font-weight:600">${pct(r.disp)}</td>
+      <td style="text-align:right">${r.retorno!==null?`<span class="chip" style="background:#fbeae8;color:#9c1f18">${r.retorno===0?'mesmo dia':r.retorno+' dia'+(r.retorno===1?'':'s')}</span>`:'<span style="color:var(--text3)">—</span>'}</td></tr>`;}).join('');
+}
+function abrirPlacaDisp(placa,mes,ano){
+  showTab('hplaca');
+  document.getElementById('hp-mes').value=String(mes);document.getElementById('hp-ano').value=String(ano);
+  abrirPlacaDash(placa);
+}
 
 // ── Dashboard: tabela de horas por placa ──
 let _dashPlacas=[],_dashPlacasTodas=false;
@@ -2511,7 +2635,7 @@ async function renderDashPlaca(placa,mes,ano){
     const a0=diaDe(inicioOficina(p)),a1=p.saida?diaDe(p.saida):hoje();
     const hs=apos.filter(a=>a.data>=a0&&a.data<=a1).reduce((s,a)=>s+(parseFloat(a.horas)||0),0);
     return `<div class="dp-pass"><div style="font-size:13px;font-weight:600">${fmtDH(inicioOficina(p))} até ${p.saida?fmtDH(p.saida):'agora (ainda na oficina)'}</div>
-      <div style="font-size:12px;color:var(--text2)">${tempoPatio(inicioOficina(p),p.saida)} parado · ${hNum(hs)} h de serviço${p.assumido_por?' · '+esc(p.assumido_por):''}</div>
+      <div style="font-size:12px;color:var(--text2)">${tempoPatio(inicioOficina(p),p.saida)} parado${minPeca(p,p.saida)>=1?', sendo '+fmtMin(minPeca(p,p.saida))+' esperando peça':''} · ${hNum(hs)} h de serviço${p.assumido_por?' · '+esc(p.assumido_por):''}</div>
       <div style="font-size:13px;margin-top:4px">${esc(p.descricao)}</div></div>`;}).join(''):
     `<div style="font-size:13px;color:var(--text2);padding:10px 0;line-height:1.5">Sem registro de entrada e saída neste período. As passagens aparecem para veículos lançados na Oficina ao vivo.</div>`;
   const porDia={};apos.forEach(a=>{const d=porDia[a.data]||(porDia[a.data]={h:0,serv:new Set(),mec:new Set()});d.h+=parseFloat(a.horas)||0;d.serv.add([a.evento,a.subsistema].filter(Boolean).join(', '));if(a.colaborador)d.mec.add(a.colaborador);});
@@ -2557,8 +2681,8 @@ function populateSelects(){
   const y=new Date().getFullYear();const m=new Date().getMonth()+1;
   const mesOpts=MESES.slice(1).map((n,i)=>`<option value="${i+1}" ${i+1===m?'selected':''}>${n}</option>`).join('');
   const anoOpts=Array.from({length:6},(_,i)=>{const yr=y+1-i;return`<option value="${yr}" ${yr===y?'selected':''}>${yr}</option>`;}).join('');
-  ['f-mes','bf-mes','d-mes','exp-mes','hf-mes','hp-mes'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=(id==='d-mes'?'<option value="">Todos</option>':(id==='f-mes'||id==='hf-mes'||id==='hp-mes')?'<option value="0">Ano todo</option>':'')+mesOpts;});
-  ['f-ano','bf-ano','d-ano','exp-ano','hf-ano','hp-ano'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=anoOpts;});
+  ['f-mes','bf-mes','d-mes','exp-mes','hf-mes','hp-mes','dp-mes'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=(id==='d-mes'?'<option value="">Todos</option>':(id==='f-mes'||id==='hf-mes'||id==='hp-mes'||id==='dp-mes')?'<option value="0">Ano todo</option>':'')+mesOpts;});
+  ['f-ano','bf-ano','d-ano','exp-ano','hf-ano','hp-ano','dp-ano'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=anoOpts;});
 }
 function show(id){document.getElementById(id)?.classList.remove('hidden');}
 function hide(id){document.getElementById(id)?.classList.add('hidden');}
