@@ -990,7 +990,7 @@ td .plate{font-size:13px;padding:1px 7px}
 // ══════════════════════════════════════
 //  VERSÃO DO APP
 // ══════════════════════════════════════
-const APP_VERSION = '1.7.2'; // ← atualize este número a cada deploy
+const APP_VERSION = '1.7.3'; // ← atualize este número a cada deploy
 
 // ══════════════════════════════════════
 //  CONFIGURAÇÃO — único Supabase
@@ -1776,10 +1776,20 @@ async function renderColabs() {
 async function addColab(){
   const mat=v('n-mat'),nome=v('n-nome'),funcao=v('n-func'),turno=v('n-turno');
   if(!mat||!nome){toast('Preencha matrícula e nome','err');return;}
-  const{error}=await sb.from('colaboradores').insert({unidade:unitId,matricula:mat,nome,funcao,turno});
-  if(error){toast('Matrícula já existe nesta unidade','err');return;}
+  // a matrícula pode ser de alguém que foi removido (fica guardado como inativo)
+  const{data:ex}=await sb.from('colaboradores').select('id,nome,ativo').eq('unidade',unitId).eq('matricula',mat);
+  const antigo=(ex||[])[0];
+  if(antigo&&antigo.ativo){toast('A matrícula '+mat+' já está cadastrada para '+antigo.nome,'err');return;}
+  if(antigo){
+    if(!confirm('A matrícula '+mat+' era de '+antigo.nome+', que foi removido. Reativar essa matrícula com os dados novos (nome '+nome+')?'))return;
+    const{data:upd,error:e2}=await sb.from('colaboradores').update({nome,funcao,turno,ativo:true}).eq('id',antigo.id).select('id');
+    if(e2||!upd||!upd.length){toast('Não foi possível reativar. '+(e2?erroAmigavel(e2):'Sua sessão pode ter expirado: saia e entre de novo.'),'err');return;}
+  }else{
+    const{error}=await sb.from('colaboradores').insert({unidade:unitId,matricula:mat,nome,funcao,turno});
+    if(error){toast(error.code==='23505'?'A matrícula '+mat+' já existe nesta unidade':'Não foi possível adicionar: '+erroAmigavel(error),'err');return;}
+  }
   ['n-mat','n-nome'].forEach(id=>setV(id,''));setV('n-func','');setV('n-turno','');
-  toast('Adicionado!','ok');await carregarCache();renderColabs();atualizarStats();
+  toast(antigo?'Matrícula reativada!':'Adicionado!','ok');await carregarCache();renderColabs();atualizarStats();
 }
 
 async function updColab(id,campo,valor){await sb.from('colaboradores').update({[campo]:valor}).eq('id',id);await carregarCache();toast('Atualizado!','ok');}
